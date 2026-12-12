@@ -18,14 +18,30 @@ export const loginSchema = z.strictObject({
     .max(PASSWORD_MAX_LENGTH, { error: 'Email or password is incorrect' }),
 });
 
+const changePasswordShape = {
+  currentPassword: z
+    .string({ error: 'Current password is required' })
+    .min(1, { error: 'Current password is required' }),
+  newPassword: passwordSchema,
+};
+
+const isDifferentPassword = [
+  (body) => body.newPassword !== body.currentPassword,
+  { path: ['newPassword'], error: 'New password must be different from the current one' },
+];
+
 export const changePasswordSchema = z
+  .strictObject(changePasswordShape)
+  .refine(...isDifferentPassword);
+
+/** The Settings form adds a confirmation box, checked in the browser only. */
+export const changePasswordFormSchema = z
   .strictObject({
-    currentPassword: z
-      .string({ error: 'Current password is required' })
-      .min(1, { error: 'Current password is required' }),
-    newPassword: passwordSchema,
+    ...changePasswordShape,
+    confirmPassword: z.string({ error: 'Confirm the new password' }),
   })
-  .refine((body) => body.newPassword !== body.currentPassword, {
-    path: ['newPassword'],
-    error: 'New password must be different from the current one',
+  .refine(...isDifferentPassword)
+  .refine((body) => body.confirmPassword === body.newPassword, {
+    path: ['confirmPassword'],
+    error: 'The passwords do not match',
   });

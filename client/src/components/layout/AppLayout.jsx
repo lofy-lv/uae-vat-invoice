@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router';
 import { X } from 'lucide-react';
+import ProfileBanner from './ProfileBanner.jsx';
 import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
 
@@ -63,6 +64,7 @@ export default function AppLayout() {
       <div className="flex min-h-screen flex-col md:pl-60">
         <Topbar onOpenMenu={() => setIsMenuOpen(true)} isMenuOpen={isMenuOpen} />
         <main id="main-content" className="flex-1 px-4 py-8 md:px-8">
+          <ProfileBanner />
           <Outlet />
         </main>
       </div>

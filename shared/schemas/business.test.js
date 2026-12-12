@@ -1,4 +1,12 @@
-import { businessProfileSchema, getMissingProfileFields, isProfileComplete } from './business.js';
+import {
+  BUSINESS_DETAILS_FIELDS,
+  businessDetailsSchema,
+  businessProfileSchema,
+  getMissingProfileFields,
+  INVOICE_SETTINGS_FIELDS,
+  invoiceSettingsSchema,
+  isProfileComplete,
+} from './business.js';
 
 const fieldsWithErrors = (result) => result.error.issues.map((i) => i.path.join('.')).sort();
 
@@ -126,5 +134,30 @@ describe('isProfileComplete', () => {
   it('does not count blank or invalid values', () => {
     expect(getMissingProfileFields({ ...complete, legalName: '   ' })).toEqual(['legalName']);
     expect(getMissingProfileFields({ ...complete, trn: '123' })).toEqual(['trn']);
+  });
+});
+
+describe('section schemas', () => {
+  it('split the profile fields between the two Settings sections', () => {
+    expect(BUSINESS_DETAILS_FIELDS).toEqual([
+      'legalName',
+      'tradeName',
+      'address',
+      'trn',
+      'email',
+      'phone',
+      'bankName',
+      'iban',
+    ]);
+    expect(INVOICE_SETTINGS_FIELDS).toEqual(['invoicePrefix', 'defaultNotes', 'paymentTerms']);
+  });
+
+  it('validate only their own fields', () => {
+    expect(businessDetailsSchema.safeParse({ trn: '12345678901234' }).success).toBe(false);
+    expect(businessDetailsSchema.safeParse({ invoicePrefix: 'INV' }).success).toBe(false);
+    expect(invoiceSettingsSchema.parse({ invoicePrefix: 'acme' })).toEqual({
+      invoicePrefix: 'ACME',
+    });
+    expect(invoiceSettingsSchema.safeParse({ legalName: 'Acme' }).success).toBe(false);
   });
 });

@@ -1,4 +1,9 @@
-import { changePasswordSchema, loginSchema, passwordSchema } from './auth.js';
+import {
+  changePasswordFormSchema,
+  changePasswordSchema,
+  loginSchema,
+  passwordSchema,
+} from './auth.js';
 
 const fieldErrors = (result) =>
   Object.fromEntries(result.error.issues.map((issue) => [issue.path.join('.'), issue.message]));
@@ -62,5 +67,33 @@ describe('changePasswordSchema', () => {
         extra: true,
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('changePasswordFormSchema', () => {
+  const form = {
+    currentPassword: 'old-password',
+    newPassword: 'new-password',
+    confirmPassword: 'new-password',
+  };
+
+  it('accepts matching passwords', () => {
+    expect(changePasswordFormSchema.parse(form)).toEqual(form);
+  });
+
+  it('rejects a confirmation that does not match', () => {
+    const result = changePasswordFormSchema.safeParse({ ...form, confirmPassword: 'other' });
+    expect(fieldErrors(result)).toEqual({ confirmPassword: 'The passwords do not match' });
+  });
+
+  it('still rejects reusing the current password', () => {
+    const same = {
+      currentPassword: 'old-password',
+      newPassword: 'old-password',
+      confirmPassword: 'old-password',
+    };
+    expect(fieldErrors(changePasswordFormSchema.safeParse(same))).toEqual({
+      newPassword: 'New password must be different from the current one',
+    });
   });
 });

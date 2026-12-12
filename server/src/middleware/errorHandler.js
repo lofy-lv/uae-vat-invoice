@@ -31,6 +31,12 @@ export const errorHandler = (err, req, res, _next) => {
     return sendError(res, err.status, 'VALIDATION_ERROR', message);
   }
 
+  // The Zod schemas should catch bad input first; the model rules are the last line of defence.
+  if (err.name === 'ValidationError' && err.errors) {
+    const details = Object.entries(err.errors).map(([field, e]) => ({ field, message: e.message }));
+    return sendError(res, 400, 'VALIDATION_ERROR', 'Some fields are invalid', details);
+  }
+
   req.log?.error({ err }, 'Unhandled error');
   const details = env.isProduction ? null : { stack: err.stack };
   return sendError(res, 500, 'INTERNAL_ERROR', 'Something went wrong', details);

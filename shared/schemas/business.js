@@ -16,7 +16,7 @@ export const DEFAULT_INVOICE_PREFIX = 'INV';
 
 // Every field is optional so the owner can save a half-finished profile. Issuing an invoice
 // is what demands the Article 59 fields (see getMissingProfileFields).
-export const businessProfileSchema = cleanObject({
+const businessDetailsShape = {
   legalName: optionalText(200, 'Legal name'),
   tradeName: optionalText(200, 'Trade name'),
   address: addressSchema().optional(),
@@ -25,6 +25,9 @@ export const businessProfileSchema = cleanObject({
   phone: optional(phoneSchema),
   bankName: optionalText(100, 'Bank name'),
   iban: optional(ibanSchema),
+};
+
+const invoiceSettingsShape = {
   invoicePrefix: optional(
     z
       .string()
@@ -34,7 +37,21 @@ export const businessProfileSchema = cleanObject({
   ).transform((value) => value ?? DEFAULT_INVOICE_PREFIX),
   defaultNotes: optionalText(1000, 'Default notes'),
   paymentTerms: optionalText(200, 'Payment terms'),
+};
+
+/** The whole profile: the body of PUT /api/business, which replaces every field. */
+export const businessProfileSchema = cleanObject({
+  ...businessDetailsShape,
+  ...invoiceSettingsShape,
 });
+
+/** The two Settings sections. Each form validates its own fields, then sends the full profile. */
+export const businessDetailsSchema = cleanObject(businessDetailsShape);
+export const invoiceSettingsSchema = cleanObject(invoiceSettingsShape);
+
+export const BUSINESS_DETAILS_FIELDS = Object.keys(businessDetailsShape);
+export const INVOICE_SETTINGS_FIELDS = Object.keys(invoiceSettingsShape);
+export const BUSINESS_PROFILE_FIELDS = [...BUSINESS_DETAILS_FIELDS, ...INVOICE_SETTINGS_FIELDS];
 
 const hasText = (value) => typeof value === 'string' && value.trim() !== '';
 

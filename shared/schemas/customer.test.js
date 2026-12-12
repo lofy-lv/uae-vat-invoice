@@ -1,4 +1,4 @@
-import { customerSchema } from './customer.js';
+import { archiveCustomerSchema, customerListQuerySchema, customerSchema } from './customer.js';
 
 const errorsByField = (result) =>
   Object.fromEntries(result.error.issues.map((i) => [i.path.join('.'), i.message]));
@@ -69,5 +69,39 @@ describe('customerSchema', () => {
   it('rejects MongoDB operators', () => {
     const result = customerSchema.safeParse({ ...base, name: { $gt: '' }, trn: { $ne: null } });
     expect(Object.keys(errorsByField(result)).sort()).toEqual(['name', 'trn']);
+  });
+});
+
+describe('customerListQuerySchema', () => {
+  it('fills defaults: active customers, page 1, 20 per page', () => {
+    expect(customerListQuerySchema.parse({})).toEqual({ archived: false, page: 1, limit: 20 });
+  });
+
+  it('parses query-string values', () => {
+    expect(
+      customerListQuerySchema.parse({ search: ' acme ', archived: 'true', page: '3', limit: '50' }),
+    ).toEqual({ search: 'acme', archived: true, page: 3, limit: 50 });
+    expect(customerListQuerySchema.parse({ search: '' })).not.toHaveProperty('search');
+  });
+
+  it.each([
+    [{ page: '0' }],
+    [{ page: '1.5' }],
+    [{ page: 'abc' }],
+    [{ limit: '101' }],
+    [{ archived: 'yes' }],
+    [{ search: { $gt: '' } }],
+    [{ sort: 'name' }],
+  ])('rejects %j', (query) => {
+    expect(customerListQuerySchema.safeParse(query).success).toBe(false);
+  });
+});
+
+describe('archiveCustomerSchema', () => {
+  it('accepts only a boolean isArchived', () => {
+    expect(archiveCustomerSchema.parse({ isArchived: true })).toEqual({ isArchived: true });
+    expect(archiveCustomerSchema.safeParse({ isArchived: 'true' }).success).toBe(false);
+    expect(archiveCustomerSchema.safeParse({}).success).toBe(false);
+    expect(archiveCustomerSchema.safeParse({ isArchived: false, name: 'x' }).success).toBe(false);
   });
 });

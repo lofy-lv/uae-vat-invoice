@@ -4,9 +4,38 @@ import {
   cleanObject,
   emailSchema,
   optional,
+  optionalText,
   phoneSchema,
   trnSchema,
 } from './common.js';
+
+export const CUSTOMER_PAGE_SIZE = 20;
+export const MAX_PAGE_SIZE = 100;
+
+/** Query string of GET /api/customers. Every value arrives as a string. */
+export const customerListQuerySchema = cleanObject({
+  search: optionalText(100, 'Search'),
+  archived: z
+    .enum(['true', 'false'], { error: 'archived must be true or false' })
+    .transform((value) => value === 'true')
+    .default(false),
+  page: z.coerce
+    .number({ error: 'page must be a whole number from 1' })
+    .int({ error: 'page must be a whole number from 1' })
+    .min(1, { error: 'page must be a whole number from 1' })
+    .max(10_000, { error: 'page is too large' })
+    .default(1),
+  limit: z.coerce
+    .number({ error: `limit must be a whole number from 1 to ${MAX_PAGE_SIZE}` })
+    .int({ error: `limit must be a whole number from 1 to ${MAX_PAGE_SIZE}` })
+    .min(1, { error: `limit must be a whole number from 1 to ${MAX_PAGE_SIZE}` })
+    .max(MAX_PAGE_SIZE, { error: `limit must be a whole number from 1 to ${MAX_PAGE_SIZE}` })
+    .default(CUSTOMER_PAGE_SIZE),
+});
+
+export const archiveCustomerSchema = z.strictObject({
+  isArchived: z.boolean({ error: 'isArchived must be true or false' }),
+});
 
 export const customerSchema = cleanObject({
   name: z

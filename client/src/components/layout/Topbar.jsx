@@ -1,12 +1,11 @@
 import { LogOut, Menu } from 'lucide-react';
 import { useAuth, useLogout } from '../../hooks/useAuth.js';
+import { businessDisplayName, useBusinessProfile } from '../../hooks/useBusinessProfile.js';
 import Button from '../ui/Button.jsx';
-
-// Replaced by the saved business name once the business profile exists (Settings phase).
-const BUSINESS_NAME_PLACEHOLDER = 'Your business';
 
 export default function Topbar({ onOpenMenu, isMenuOpen }) {
   const { user } = useAuth();
+  const { data: business } = useBusinessProfile();
   const logout = useLogout();
 
   return (
@@ -23,7 +22,7 @@ export default function Topbar({ onOpenMenu, isMenuOpen }) {
       </button>
 
       <p className="min-w-0 flex-1 truncate font-medium text-slate-100">
-        {BUSINESS_NAME_PLACEHOLDER}
+        {businessDisplayName(business?.profile)}
       </p>
 
       {user && (
