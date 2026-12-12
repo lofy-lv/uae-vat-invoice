@@ -1,4 +1,10 @@
-import { invoiceDraftSchema, invoiceListQuerySchema, isLateIssue, todayInUae } from './invoice.js';
+import {
+  invoiceDraftSchema,
+  invoiceListQuerySchema,
+  isLateIssue,
+  todayInUae,
+  voidInvoiceSchema,
+} from './invoice.js';
 
 const errorsByField = (result) =>
   Object.fromEntries(result.error.issues.map((i) => [i.path.join('.'), i.message]));
@@ -267,5 +273,28 @@ describe('invoiceListQuerySchema', () => {
     [{ sort: 'total' }],
   ])('rejects %j', (query) => {
     expect(invoiceListQuerySchema.safeParse(query).success).toBe(false);
+  });
+});
+
+describe('voidInvoiceSchema', () => {
+  it('accepts a trimmed reason of 5 to 300 characters', () => {
+    expect(voidInvoiceSchema.parse({ reason: '  Wrong customer  ' })).toEqual({
+      reason: 'Wrong customer',
+    });
+    expect(voidInvoiceSchema.safeParse({ reason: 'x'.repeat(300) }).success).toBe(true);
+  });
+
+  it.each([[{}], [{ reason: '' }], [{ reason: '   abc  ' }], [{ reason: 'x'.repeat(301) }]])(
+    'rejects %j',
+    (body) => {
+      expect(voidInvoiceSchema.safeParse(body).success).toBe(false);
+    },
+  );
+
+  it('rejects unknown keys and operators', () => {
+    expect(voidInvoiceSchema.safeParse({ reason: 'Duplicate', status: 'draft' }).success).toBe(
+      false,
+    );
+    expect(voidInvoiceSchema.safeParse({ reason: { $gt: '' } }).success).toBe(false);
   });
 });

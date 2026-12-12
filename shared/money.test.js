@@ -1,4 +1,12 @@
-import { divRound, formatAED, fromFils, isValidMoney, MAX_MONEY_FILS, toFils } from './money.js';
+import {
+  divRound,
+  formatAED,
+  formatAmount,
+  fromFils,
+  isValidMoney,
+  MAX_MONEY_FILS,
+  toFils,
+} from './money.js';
 
 const plain = (text) => text.replace(/\s/g, ' ');
 
@@ -113,5 +121,13 @@ describe('formatAED', () => {
     expect(plain(formatAED(0))).toBe('AED 0.00');
     expect(plain(formatAED(5))).toBe('AED 0.05');
     expect(plain(formatAED(123456750))).toBe('AED 1,234,567.50');
+  });
+});
+
+describe('formatAmount', () => {
+  it('formats fils with separators and no currency', () => {
+    expect(formatAmount(102499)).toBe('1,024.99');
+    expect(formatAmount(0)).toBe('0.00');
+    expect(formatAmount(123456750)).toBe('1,234,567.50');
   });
 });

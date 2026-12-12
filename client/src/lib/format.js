@@ -21,3 +21,15 @@ const dateFormatter = new Intl.DateTimeFormat('en-GB', {
 
 /** "2026-12-16" or an ISO date-time at UTC midnight -> "16 Dec 2026". */
 export const formatDate = (value) => (value ? dateFormatter.format(new Date(value)) : '—');
+
+const dateTimeFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Dubai',
+});
+
+/** A timestamp in UAE time, e.g. "12 Dec 2026, 14:05". */
+export const formatDateTime = (value) => (value ? dateTimeFormatter.format(new Date(value)) : '—');

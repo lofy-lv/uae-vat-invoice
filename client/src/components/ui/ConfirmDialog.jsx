@@ -7,6 +7,7 @@ export default function ConfirmDialog({
   title,
   description,
   confirmLabel = 'Confirm',
+  confirmVariant = 'danger',
   isLoading = false,
   onConfirm,
   onCancel,
@@ -45,7 +46,7 @@ export default function ConfirmDialog({
           <Button variant="secondary" onClick={onCancel} disabled={isLoading} autoFocus>
             Cancel
           </Button>
-          <Button variant="danger" onClick={onConfirm} isLoading={isLoading}>
+          <Button variant={confirmVariant} onClick={onConfirm} isLoading={isLoading}>
             {confirmLabel}
           </Button>
         </div>

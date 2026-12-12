@@ -1,10 +1,14 @@
 import { Customer, Invoice } from '../models/index.js';
 import {
   deleteDraft,
+  duplicateInvoice,
   findInvoiceOr404,
+  getPrintParties,
   issueInvoice,
   saveDraft,
+  voidInvoice,
 } from '../services/invoiceService.js';
+import { createInvoicePdf, pdfFileName } from '../services/pdfService.js';
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -84,4 +88,26 @@ export const removeInvoice = async (req, res) => {
 
 export const issue = async (req, res) => {
   res.json({ data: await issueInvoice(req.params.id) });
+};
+
+export const voidOne = async (req, res) => {
+  res.json({ data: await voidInvoice(req.params.id, req.body.reason) });
+};
+
+export const duplicate = async (req, res) => {
+  const source = await findInvoiceOr404(req.params.id);
+  res.status(201).json({ data: await duplicateInvoice(source, req.user._id) });
+};
+
+export const downloadPdf = async (req, res) => {
+  const invoice = await findInvoiceOr404(req.params.id);
+  const parties = await getPrintParties(invoice);
+
+  res.set({
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': `attachment; filename="${pdfFileName(invoice)}"`,
+    // Invoices hold customer data; do not let browsers or proxies keep a copy.
+    'Cache-Control': 'no-store',
+  });
+  createInvoicePdf(invoice, parties).pipe(res);
 };

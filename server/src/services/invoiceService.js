@@ -125,6 +125,68 @@ const customerSnapshot = (customer) => ({
 
 const toDateString = (date) => date.toISOString().slice(0, 10);
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Issued -> void. The number stays with the invoice and is never reused. The status check is
+ * part of the update itself, so two voids (or a void and a re-issue) cannot both succeed.
+ */
+export async function voidInvoice(id, reason) {
+  const invoice = await findInvoiceOr404(id);
+  const voided = await Invoice.findOneAndUpdate(
+    { _id: invoice._id, status: 'issued' },
+    { $set: { status: 'void', voidReason: reason, voidedAt: new Date() } },
+    { returnDocument: 'after' },
+  );
+  if (!voided) {
+    throw invalidState(`Only issued invoices can be voided. This invoice is ${invoice.status}.`);
+  }
+  return voided;
+}
+
+/**
+ * Copies any invoice into a new draft for the same customer with the same lines, dated today.
+ * A due date keeps the same number of days after the issue date as the original.
+ */
+export async function duplicateInvoice(invoice, userId) {
+  const today = todayInUae();
+  let dueDate;
+  if (invoice.dueDate) {
+    const days = Math.round((invoice.dueDate - invoice.issueDate) / DAY_MS);
+    dueDate = toDateString(new Date(Date.parse(today) + days * DAY_MS));
+  }
+
+  return Invoice.create({
+    status: 'draft',
+    customerId: invoice.customerId,
+    issueDate: today,
+    supplyDate: today,
+    dueDate,
+    reverseCharge: invoice.reverseCharge,
+    notes: invoice.notes,
+    createdBy: userId,
+    ...calculateForStorage(invoice),
+  });
+}
+
+/**
+ * The supplier and customer to print. Issued and void invoices use their frozen snapshots;
+ * a draft has none yet, so it shows the current profile and customer record.
+ */
+export async function getPrintParties(invoice) {
+  if (invoice.status !== 'draft') {
+    return { supplier: invoice.supplier, customer: invoice.customer };
+  }
+  const [profile, customer] = await Promise.all([
+    BusinessProfile.findOne({ singleton: SINGLETON_KEY }),
+    Customer.findById(invoice.customerId),
+  ]);
+  return {
+    supplier: profile ? supplierSnapshot(profile) : {},
+    customer: customer ? customerSnapshot(customer) : {},
+  };
+}
+
 /**
  * Turns a draft into an issued tax invoice in one transaction: checks, recalculates, takes the
  * next number and copies the supplier and customer as they are right now. If any step fails,

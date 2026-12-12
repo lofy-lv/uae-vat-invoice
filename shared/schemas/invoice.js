@@ -122,3 +122,14 @@ export const invoiceListQuerySchema = cleanObject({
     });
   }
 });
+
+export const VOID_REASON_MIN = 5;
+export const VOID_REASON_MAX = 300;
+
+export const voidInvoiceSchema = z.strictObject({
+  reason: z
+    .string({ error: 'Give a reason for voiding' })
+    .trim()
+    .min(VOID_REASON_MIN, { error: `Reason must be at least ${VOID_REASON_MIN} characters` })
+    .max(VOID_REASON_MAX, { error: `Reason must be at most ${VOID_REASON_MAX} characters` }),
+});

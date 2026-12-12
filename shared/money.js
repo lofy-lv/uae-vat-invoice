@@ -90,3 +90,14 @@ export function formatAED(fils) {
   assertFils(fils);
   return aedFormatter.format(fils / 100);
 }
+
+const amountFormatter = new Intl.NumberFormat('en-AE', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** 102499 -> "1,024.99": for tables whose header already says the currency. */
+export function formatAmount(fils) {
+  assertFils(fils);
+  return amountFormatter.format(fils / 100);
+}
