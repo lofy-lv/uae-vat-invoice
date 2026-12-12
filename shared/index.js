@@ -1,1 +1,1 @@
-export const CURRENCY = 'AED';
+export * from './constants.js';

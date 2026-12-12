@@ -4,5 +4,9 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    globalSetup: ['./tests/globalSetup.js'],
+    setupFiles: ['./tests/setup.js'],
+    // The first run downloads a MongoDB binary, which can take a while.
+    hookTimeout: 120000,
   },
 });

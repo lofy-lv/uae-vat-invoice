@@ -5,4 +5,5 @@ export const env = {
   isProduction: nodeEnv === 'production',
   isTest: nodeEnv === 'test',
   port: Number(process.env.PORT ?? 4000),
+  mongodbUri: process.env.MONGODB_URI,
 };
