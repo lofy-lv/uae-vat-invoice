@@ -17,6 +17,7 @@
     "dev": "concurrently -k -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client",
     "start": "npm start -w server",
+    "seed:admin": "npm run seed:admin -w server",
     "test": "npm test --workspaces --if-present",
     "lint": "eslint . && npm run format:check",
     "format": "prettier --write client server shared .github package.json eslint.config.js .prettierrc.json",

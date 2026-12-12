@@ -32,6 +32,10 @@ export default [
     ...reactRefresh.configs.vite,
   },
   {
+    files: ['server/src/scripts/**/*.js'],
+    rules: { 'no-console': 'off' },
+  },
+  {
     files: ['**/*.test.js', '**/tests/**/*.js'],
     languageOptions: { globals: globals.vitest },
   },

@@ -1,4 +1,6 @@
 import { createBrowserRouter } from 'react-router';
+import ProtectedRoute from './components/layout/ProtectedRoute.jsx';
+import AppLayout from './components/layout/AppLayout.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import InvoiceListPage from './pages/InvoiceListPage.jsx';
@@ -11,12 +13,22 @@ import NotFoundPage from './pages/NotFoundPage.jsx';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
-  { path: '/', element: <DashboardPage /> },
-  { path: '/invoices', element: <InvoiceListPage /> },
-  { path: '/invoices/new', element: <InvoiceCreatePage /> },
-  { path: '/invoices/:id/edit', element: <InvoiceEditPage /> },
-  { path: '/invoices/:id', element: <InvoiceDetailPage /> },
-  { path: '/customers', element: <CustomersPage /> },
-  { path: '/settings', element: <SettingsPage /> },
-  { path: '*', element: <NotFoundPage /> },
+  {
+    element: <ProtectedRoute />,
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          { path: '/', element: <DashboardPage /> },
+          { path: '/invoices', element: <InvoiceListPage /> },
+          { path: '/invoices/new', element: <InvoiceCreatePage /> },
+          { path: '/invoices/:id/edit', element: <InvoiceEditPage /> },
+          { path: '/invoices/:id', element: <InvoiceDetailPage /> },
+          { path: '/customers', element: <CustomersPage /> },
+          { path: '/settings', element: <SettingsPage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+    ],
+  },
 ]);
