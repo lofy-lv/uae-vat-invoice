@@ -1,10 +1,8 @@
 import mongoose from 'mongoose';
-import { EMIRATES } from '@uae-vat-invoice/shared';
+import { EMIRATES, IBAN_REGEX, PHONE_REGEX, TRN_REGEX } from '@uae-vat-invoice/shared';
 
-export const TRN_REGEX = /^\d{15}$/;
+export { IBAN_REGEX, PHONE_REGEX, TRN_REGEX };
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const PHONE_REGEX = /^\+971\d{8,9}$/;
-export const IBAN_REGEX = /^AE\d{21}$/;
 
 export const fils = (options = {}) => ({
   type: Number,
