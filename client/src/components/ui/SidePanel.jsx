@@ -1,4 +1,5 @@
 import { useEffect, useId } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 export default function SidePanel({ open, onClose, title, children }) {
@@ -15,7 +16,9 @@ export default function SidePanel({ open, onClose, title, children }) {
 
   if (!open) return null;
 
-  return (
+  // A portal keeps the panel out of any surrounding <form> (e.g. adding a customer from the
+  // invoice form); forms must not be nested in the DOM.
+  return createPortal(
     <div className="fixed inset-0 z-40">
       <button
         type="button"
@@ -45,6 +48,7 @@ export default function SidePanel({ open, onClose, title, children }) {
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

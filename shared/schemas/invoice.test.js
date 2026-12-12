@@ -1,4 +1,4 @@
-import { invoiceDraftSchema, isLateIssue, todayInUae } from './invoice.js';
+import { invoiceDraftSchema, invoiceListQuerySchema, isLateIssue, todayInUae } from './invoice.js';
 
 const errorsByField = (result) =>
   Object.fromEntries(result.error.issues.map((i) => [i.path.join('.'), i.message]));
@@ -220,5 +220,52 @@ describe('todayInUae', () => {
   it('uses the Dubai calendar date', () => {
     vi.setSystemTime(new Date('2026-12-31T20:30:00Z'));
     expect(todayInUae()).toBe('2027-01-01');
+  });
+});
+
+describe('invoiceListQuerySchema', () => {
+  it('fills defaults', () => {
+    expect(invoiceListQuerySchema.parse({})).toEqual({ page: 1, limit: 20 });
+  });
+
+  it('parses every filter', () => {
+    expect(
+      invoiceListQuerySchema.parse({
+        search: ' INV-2026 ',
+        status: 'issued',
+        from: '2026-12-01',
+        to: '2026-12-31',
+        page: '2',
+        limit: '10',
+      }),
+    ).toEqual({
+      search: 'INV-2026',
+      status: 'issued',
+      from: '2026-12-01',
+      to: '2026-12-31',
+      page: 2,
+      limit: 10,
+    });
+    expect(invoiceListQuerySchema.parse({ status: '', from: '', search: '' })).toEqual({
+      page: 1,
+      limit: 20,
+    });
+  });
+
+  it('rejects a To date before the From date', () => {
+    expect(
+      errorsByField(invoiceListQuerySchema.safeParse({ from: '2026-12-10', to: '2026-12-01' })),
+    ).toEqual({ to: 'To date must be on or after From date' });
+  });
+
+  it.each([
+    [{ status: 'paid' }],
+    [{ from: '2026-13-01' }],
+    [{ page: '0' }],
+    [{ limit: '1000' }],
+    [{ search: { $regex: '.*' } }],
+    [{ sort: 'total' }],
+  ])('rejects %j', (query) => {
+    expect(invoiceListQuerySchema.safeParse(query).success).toBe(false);
   });
 });

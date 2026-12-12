@@ -8,6 +8,11 @@ export const fetchCustomers = async ({ search, archived, page }) => {
   return data.data;
 };
 
+export const fetchCustomer = async (id) => {
+  const { data } = await api.get(`/customers/${id}`);
+  return data.data;
+};
+
 export const createCustomer = async (customer) => {
   const { data } = await api.post('/customers', customer);
   return data.data;

@@ -30,7 +30,7 @@ const toFormValues = (customer) => ({
   phone: customer?.phone ?? '',
 });
 
-export default function CustomerForm({ customer, onSaved, onCancel }) {
+export default function CustomerForm({ customer, defaultName = '', onSaved, onCancel }) {
   const queryClient = useQueryClient();
   const isEdit = Boolean(customer);
 
@@ -48,7 +48,7 @@ export default function CustomerForm({ customer, onSaved, onCancel }) {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(customerSchema, undefined, { raw: true }),
-    defaultValues: toFormValues(customer),
+    defaultValues: toFormValues(customer ?? { name: defaultName }),
   });
   const isVatRegistered = useWatch({ control, name: 'isVatRegistered' });
 
@@ -61,7 +61,16 @@ export default function CustomerForm({ customer, onSaved, onCancel }) {
     });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+    <form
+      onSubmit={(event) => {
+        // React events bubble through portals: without this, saving a customer from the
+        // invoice form's side panel would also reach the invoice form's own submit handler.
+        event.stopPropagation();
+        handleSubmit(onSubmit)(event);
+      }}
+      noValidate
+      className="space-y-5"
+    >
       <FormField label="Name" error={errors.name?.message}>
         {(p) => <Input autoComplete="organization" autoFocus {...p} {...register('name')} />}
       </FormField>

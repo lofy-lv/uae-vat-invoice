@@ -11,3 +11,13 @@ export const PROFILE_FIELD_LABELS = {
   'address.emirate': 'emirate',
   trn: 'TRN',
 };
+
+const dateFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** "2026-12-16" or an ISO date-time at UTC midnight -> "16 Dec 2026". */
+export const formatDate = (value) => (value ? dateFormatter.format(new Date(value)) : '—');

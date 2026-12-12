@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_LINE_ITEMS, VAT_RATE_CODES } from '../constants.js';
+import { INVOICE_STATUSES, MAX_LINE_ITEMS, VAT_RATE_CODES } from '../constants.js';
 import { fromFils } from '../money.js';
 import { lineGrossFils } from '../vat/calculateInvoice.js';
 import {
@@ -91,6 +91,34 @@ export const invoiceDraftSchema = cleanObject({
       code: 'custom',
       path: ['dueDate'],
       message: 'Due date must be on or after the issue date',
+    });
+  }
+});
+
+export const INVOICE_PAGE_SIZE = 20;
+
+const pageNumber = (label, max, fallback) =>
+  z.coerce
+    .number({ error: `${label} must be a whole number from 1 to ${max}` })
+    .int({ error: `${label} must be a whole number from 1 to ${max}` })
+    .min(1, { error: `${label} must be a whole number from 1 to ${max}` })
+    .max(max, { error: `${label} must be a whole number from 1 to ${max}` })
+    .default(fallback);
+
+/** Query string of GET /api/invoices. `from` and `to` filter the issue date, both inclusive. */
+export const invoiceListQuerySchema = cleanObject({
+  search: optionalText(100, 'Search'),
+  status: optional(z.enum(INVOICE_STATUSES, { error: 'Status must be draft, issued or void' })),
+  from: optional(dateSchema('From date')),
+  to: optional(dateSchema('To date')),
+  page: pageNumber('page', 10_000, 1),
+  limit: pageNumber('limit', 100, INVOICE_PAGE_SIZE),
+}).superRefine((query, ctx) => {
+  if (query.from && query.to && query.to < query.from) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['to'],
+      message: 'To date must be on or after From date',
     });
   }
 });
