@@ -1,0 +1,35 @@
+{
+  "name": "uae-vat-invoice",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Create, issue and download UAE VAT tax invoices with exact 5% VAT maths.",
+  "author": "Sebin Mathew",
+  "workspaces": [
+    "client",
+    "server",
+    "shared"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm start -w server",
+    "test": "npm test --workspaces --if-present",
+    "lint": "eslint . && npm run format:check",
+    "format": "prettier --write client server shared .github package.json eslint.config.js .prettierrc.json",
+    "format:check": "prettier --check client server shared .github package.json eslint.config.js .prettierrc.json"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2"
+  }
+}
