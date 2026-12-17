@@ -5,26 +5,33 @@ import Button from '../../components/ui/Button.jsx';
 import LineItemRow, { LINE_GRID } from './LineItemRow.jsx';
 import { emptyLine } from './invoiceValues.js';
 
-const HEADINGS = ['Description', 'Qty', 'Unit price', 'Discount', 'VAT rate', 'Line total', ''];
+const HEADINGS = [
+  { text: 'Description' },
+  { text: 'Qty', align: 'text-right' },
+  { text: 'Unit price', align: 'text-right' },
+  { text: 'Discount', align: 'text-right' },
+  { text: 'VAT rate' },
+  { text: 'Line total', align: 'text-right' },
+];
 
 export default function LineItemsTable({ control, register, errors, perLine }) {
   const { fields, append, remove } = useFieldArray({ control, name: 'lineItems' });
   const listError = errors?.root?.message ?? errors?.message;
 
   return (
-    <div className="space-y-3">
+    <div className="@container">
       <div
         aria-hidden="true"
-        className={`hidden border-b border-slate-800 pb-2 text-xs font-medium uppercase tracking-wide text-slate-500 ${LINE_GRID}`}
+        className={`hidden border-b pb-2 text-label-sm text-muted ${LINE_GRID}`}
       >
-        {HEADINGS.map((heading, i) => (
-          <span key={heading || i} className={i >= 1 && i <= 5 ? 'text-right' : undefined}>
-            {heading}
+        {HEADINGS.map(({ text, align }) => (
+          <span key={text} className={align}>
+            {text}
           </span>
         ))}
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-3 @2xl:space-y-0">
         {fields.map((field, index) => (
           <LineItemRow
             key={field.id}
@@ -40,21 +47,21 @@ export default function LineItemsTable({ control, register, errors, perLine }) {
       </div>
 
       {listError && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="mt-3 text-body-sm text-on-danger-soft">
           {listError}
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <Button
-          variant="secondary"
+          variant="link"
           onClick={() => append(emptyLine())}
           disabled={fields.length >= MAX_LINE_ITEMS}
         >
           <Plus aria-hidden="true" className="size-4" />
           Add line
         </Button>
-        <span className="text-xs text-slate-500">
+        <span className="text-xs text-muted">
           {fields.length} of {MAX_LINE_ITEMS} lines
         </span>
       </div>

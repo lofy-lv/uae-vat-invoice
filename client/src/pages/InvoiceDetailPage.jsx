@@ -1,15 +1,19 @@
 import { Link, useLocation, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Info } from 'lucide-react';
 import { fetchCustomer } from '../api/customers.js';
 import { fetchInvoice } from '../api/invoices.js';
 import { customerKeys, invoiceKeys } from '../api/queryKeys.js';
 import { useBusinessProfile } from '../hooks/useBusinessProfile.js';
-import { formatDateTime } from '../lib/format.js';
+import { formatDate } from '../lib/format.js';
+import PageHeader from '../components/layout/PageHeader.jsx';
+import Alert from '../components/ui/Alert.jsx';
 import StatusBadge from '../components/ui/StatusBadge.jsx';
 import { ErrorState, LoadingState } from '../components/ui/States.jsx';
 import InvoiceActions from '../features/invoices/InvoiceActions.jsx';
+import InvoiceActivity from '../features/invoices/InvoiceActivity.jsx';
 import InvoicePreview from '../features/invoices/InvoicePreview.jsx';
+
+const PARENT = { to: '/invoices', label: 'Invoices' };
 
 export default function InvoiceDetailPage() {
   const { id } = useParams();
@@ -26,14 +30,20 @@ export default function InvoiceDetailPage() {
     enabled: isDraft,
   });
 
-  if (invoice.isPending) return <LoadingState label="Loading invoice" />;
-  if (invoice.isError) {
+  if (invoice.isPending || invoice.isError) {
     return (
-      <ErrorState
-        title="Could not load this invoice"
-        error={invoice.error}
-        onRetry={() => invoice.refetch()}
-      />
+      <>
+        <PageHeader title="Invoice" parent={PARENT} />
+        {invoice.isPending ? (
+          <LoadingState label="Loading invoice" />
+        ) : (
+          <ErrorState
+            title="Could not load this invoice"
+            error={invoice.error}
+            onRetry={() => invoice.refetch()}
+          />
+        )}
+      </>
     );
   }
 
@@ -41,65 +51,42 @@ export default function InvoiceDetailPage() {
   const customer = isDraft ? draftCustomer.data : data.customer;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <Link
-        to="/invoices"
-        className="inline-flex items-center gap-1 text-sm text-slate-400 hover:text-white"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        All invoices
-      </Link>
+    <>
+      <PageHeader
+        title={data.invoiceNumber ?? 'Draft invoice'}
+        titleClassName={data.status === 'void' ? 'line-through' : ''}
+        badge={<StatusBadge status={data.status} />}
+        parent={PARENT}
+        actions={
+          <InvoiceActions invoice={data} profileComplete={Boolean(business.data?.isComplete)} />
+        }
+      />
 
-      {state?.notice && (
-        <p
-          role="status"
-          className="flex gap-2 rounded-md border border-sky-800 bg-sky-950/40 px-3 py-2 text-sm text-sky-200"
-        >
-          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {state.notice}
-        </p>
-      )}
-
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {data.invoiceNumber ?? 'Draft invoice'}
-            </h1>
-            <StatusBadge status={data.status} />
-          </div>
-          <dl className="mt-2 space-y-0.5 text-sm text-slate-400">
-            {data.issuedAt && (
-              <div>
-                <dt className="inline">Issued </dt>
-                <dd className="inline">{formatDateTime(data.issuedAt)}</dd>
-              </div>
-            )}
-            {data.voidedAt && (
-              <div>
-                <dt className="inline">Voided </dt>
-                <dd className="inline">
-                  {formatDateTime(data.voidedAt)}: {data.voidReason}
-                </dd>
-              </div>
-            )}
-            {isDraft && <dd>Not issued yet. No invoice number until you issue it.</dd>}
-          </dl>
+      <div className="grid items-start gap-4 lg:gap-6 split:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-4">
+          {state?.notice && (
+            <Alert role="status" tone="info">
+              {state.notice}
+            </Alert>
+          )}
+          {data.status === 'void' && (
+            <Alert tone="danger">
+              Voided on {formatDate(data.voidedAt)}: {data.voidReason}
+            </Alert>
+          )}
+          {isDraft && business.data && !business.data.isComplete && (
+            <Alert tone="warning">
+              Complete your business profile in{' '}
+              <Link to="/settings" className="font-semibold underline underline-offset-2">
+                Settings
+              </Link>{' '}
+              before issuing.
+            </Alert>
+          )}
+          <InvoicePreview invoice={data} supplier={supplier} customer={customer} />
         </div>
-        <InvoiceActions invoice={data} profileComplete={Boolean(business.data?.isComplete)} />
+        <InvoiceActivity invoice={data} />
       </div>
-
-      {isDraft && business.data && !business.data.isComplete && (
-        <p className="text-sm text-amber-300">
-          Complete your business profile in{' '}
-          <Link to="/settings" className="underline">
-            Settings
-          </Link>{' '}
-          before issuing.
-        </p>
-      )}
-
-      <InvoicePreview invoice={data} supplier={supplier} customer={customer} />
-    </div>
+    </>
   );
 }

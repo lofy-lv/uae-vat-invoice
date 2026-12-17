@@ -1,11 +1,12 @@
 import { formatAED } from '@uae-vat-invoice/shared';
+import Card from '../../components/ui/Card.jsx';
 import VatBreakdown from './VatBreakdown.jsx';
 
 function Row({ label, value, negative = false }) {
   return (
-    <div className="flex justify-between gap-4 text-sm">
-      <dt className="text-slate-400">{label}</dt>
-      <dd className="tabular-nums text-slate-200">
+    <div className="flex justify-between gap-4">
+      <dt className="text-muted">{label}</dt>
+      <dd className="font-medium tabular-nums">
         {negative && value > 0 ? '− ' : ''}
         {formatAED(value)}
       </dd>
@@ -13,12 +14,22 @@ function Row({ label, value, negative = false }) {
   );
 }
 
-export default function TotalsPanel({ totals, vatBreakdown, reverseCharge, skipped = 0 }) {
+/** Live totals, with the form's buttons passed in as children. */
+export default function TotalsPanel({
+  totals,
+  vatBreakdown,
+  reverseCharge,
+  skipped = 0,
+  children,
+}) {
   return (
-    <section
-      aria-label="Invoice totals"
-      className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/40 p-5"
+    <Card
+      aria-labelledby="invoice-summary"
+      className="space-y-4 p-4 md:p-6 split:sticky split:top-6"
     >
+      <h2 id="invoice-summary" className="text-title-md">
+        Summary
+      </h2>
       <dl className="space-y-2">
         <Row label="Subtotal" value={totals.subtotalFils} />
         <Row label="Discount" value={totals.discountFils} negative />
@@ -29,24 +40,26 @@ export default function TotalsPanel({ totals, vatBreakdown, reverseCharge, skipp
       <VatBreakdown vatBreakdown={vatBreakdown} />
 
       {reverseCharge && (
-        <p className="text-xs text-amber-300">
+        <p className="text-body-sm text-on-warning-soft">
           Reverse charge: VAT is 0 on this invoice and payable by the customer.
         </p>
       )}
 
-      <div className="flex items-baseline justify-between gap-4 border-t border-slate-800 pt-3">
-        <span className="font-medium text-slate-100">Grand total</span>
-        <span aria-live="polite" className="text-xl font-semibold tabular-nums text-emerald-300">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-t pt-4">
+        <span className="text-title-md">Grand total</span>
+        <span aria-live="polite" className="text-headline tabular-nums text-link">
           {formatAED(totals.grandTotalFils)}
         </span>
       </div>
 
       {skipped > 0 && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           {skipped === 1 ? '1 line is' : `${skipped} lines are`} left out until the quantity and
           price are valid.
         </p>
       )}
-    </section>
+
+      {children}
+    </Card>
   );
 }

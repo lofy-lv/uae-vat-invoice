@@ -1,41 +1,55 @@
 import { Link, useNavigate } from 'react-router';
-import { FileText } from 'lucide-react';
+import { ArrowRight, FileText, Plus } from 'lucide-react';
+import Card from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
+import LinkButton from '../../components/ui/LinkButton.jsx';
 import { EmptyState } from '../../components/ui/States.jsx';
+import InvoiceCard from '../invoices/InvoiceCard.jsx';
 import { invoiceColumns } from '../invoices/invoiceColumns.jsx';
+
+// The dashboard table is narrower and shows the month's VAT above it.
+const columns = invoiceColumns.filter((column) => column.key !== 'vat');
 
 export default function RecentInvoices({ invoices }) {
   const navigate = useNavigate();
 
+  if (invoices.length === 0) {
+    return (
+      <EmptyState
+        icon={FileText}
+        title="No invoices yet"
+        description="Create your first invoice. It stays a draft until you issue it."
+        action={
+          <LinkButton to="/invoices/new">
+            <Plus aria-hidden="true" className="size-4" />
+            Create your first invoice
+          </LinkButton>
+        }
+      />
+    );
+  }
+
   return (
-    <section aria-labelledby="recent-invoices" className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h2 id="recent-invoices" className="text-lg font-semibold">
-          Latest invoices
+    <Card plainOnMobile aria-labelledby="recent-invoices">
+      <div className="mb-2 flex items-center justify-between gap-4">
+        <h2 id="recent-invoices" className="text-title-md">
+          Recent invoices
         </h2>
-        {invoices.length > 0 && (
-          <Link
-            to="/invoices"
-            className="text-sm font-medium text-emerald-400 hover:text-emerald-300 focus-visible:outline-2 focus-visible:outline-emerald-400"
-          >
-            View all
-          </Link>
-        )}
+        <Link
+          to="/invoices"
+          className="flex items-center gap-1 text-label-lg text-link hover:underline"
+        >
+          View all
+          <ArrowRight aria-hidden="true" className="size-4" />
+        </Link>
       </div>
-      {invoices.length === 0 ? (
-        <EmptyState
-          icon={FileText}
-          title="No invoices yet"
-          description="Create your first invoice. It stays a draft until you issue it."
-        />
-      ) : (
-        <DataTable
-          caption="Latest invoices"
-          columns={invoiceColumns}
-          rows={invoices}
-          onRowClick={(invoice) => navigate(`/invoices/${invoice._id}`)}
-        />
-      )}
-    </section>
+      <DataTable
+        caption="Recent invoices"
+        columns={columns}
+        rows={invoices}
+        onRowClick={(invoice) => navigate(`/invoices/${invoice._id}`)}
+        renderCard={(invoice) => <InvoiceCard invoice={invoice} />}
+      />
+    </Card>
   );
 }

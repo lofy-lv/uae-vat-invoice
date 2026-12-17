@@ -1,13 +1,15 @@
 import { useId, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Plus, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { fetchCustomer, fetchCustomers } from '../../api/customers.js';
 import { customerKeys } from '../../api/queryKeys.js';
 import { useDebounce } from '../../hooks/useDebounce.js';
 import { formatTrn } from '../../lib/format.js';
+import Avatar from '../../components/ui/Avatar.jsx';
+import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
-import Input from '../../components/ui/Input.jsx';
+import SearchInput from '../../components/ui/SearchInput.jsx';
 import SidePanel from '../../components/ui/SidePanel.jsx';
 import Spinner from '../../components/ui/Spinner.jsx';
 import CustomerForm from '../customers/CustomerForm.jsx';
@@ -19,22 +21,24 @@ function SelectedCustomer({ customer, onChange }) {
     .filter(Boolean)
     .join(', ');
   return (
-    <div className="flex items-start justify-between gap-4 rounded-lg border border-slate-700 bg-slate-900/60 p-4">
-      <div className="min-w-0 space-y-0.5 text-sm">
-        <p className="flex flex-wrap items-center gap-2 font-medium text-slate-100">
+    <div className="flex items-start gap-2 rounded-md border bg-surface-raised p-3 sm:gap-4 sm:p-4">
+      <Avatar name={customer.name} size="lg" />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <p className="flex flex-wrap items-center gap-2 text-title-md">
           {customer.name}
-          {customer.isArchived && (
-            <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-              Archived
-            </span>
+          {customer.isVatRegistered ? (
+            <Badge tone="success">VAT registered</Badge>
+          ) : (
+            <Badge>Not VAT registered</Badge>
           )}
+          {customer.isArchived && <Badge>Archived</Badge>}
         </p>
-        {address && <p className="text-slate-400">{address}</p>}
-        <p className="text-slate-400">
-          {customer.isVatRegistered ? `TRN ${formatTrn(customer.trn)}` : 'Not VAT registered'}
-        </p>
+        {address && <p className="text-body-sm text-muted">{address}</p>}
+        {customer.isVatRegistered && (
+          <p className="whitespace-nowrap text-body-sm">TRN {formatTrn(customer.trn)}</p>
+        )}
       </div>
-      <Button variant="secondary" className="shrink-0 px-3" onClick={onChange}>
+      <Button variant="link" className="shrink-0" onClick={onChange}>
         Change
       </Button>
     </div>
@@ -141,7 +145,7 @@ export default function CustomerPicker({
 
   if (value && selected.isPending) {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-slate-800 p-4 text-sm text-slate-400">
+      <div className="flex items-center gap-2 rounded-md border p-4 text-muted">
         <Spinner label="Loading customer" className="size-4" /> Loading customer…
       </div>
     );
@@ -151,11 +155,8 @@ export default function CustomerPicker({
 
   return (
     <div className="relative">
-      <Search
-        aria-hidden="true"
-        className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-500"
-      />
-      <Input
+      <SearchInput
+        type="text"
         id={id}
         role="combobox"
         aria-expanded={open}
@@ -167,7 +168,6 @@ export default function CustomerPicker({
         autoComplete="off"
         autoFocus={focusSearch}
         placeholder="Search customers by name or TRN"
-        className="pl-9"
         value={text}
         onChange={(event) => {
           setText(event.target.value);
@@ -182,7 +182,7 @@ export default function CustomerPicker({
         onKeyDown={onKeyDown}
       />
       {value && selected.isError && (
-        <p className="mt-1 text-xs text-amber-300">
+        <p className="mt-1 text-body-sm text-on-warning-soft">
           The saved customer could not be loaded. Choose a customer again.
         </p>
       )}
@@ -192,18 +192,18 @@ export default function CustomerPicker({
           id={listboxId}
           role="listbox"
           aria-label="Customers"
-          className="absolute z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 py-1 shadow-xl"
+          className="absolute z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-md border bg-surface py-1 shadow-modal"
         >
           {results.isPending && (
-            <li className="flex items-center gap-2 px-3 py-2 text-sm text-slate-400">
+            <li className="flex items-center gap-2 px-4 py-2 text-muted">
               <Spinner label="Searching" className="size-4" /> Searching…
             </li>
           )}
           {results.isError && (
-            <li className="px-3 py-2 text-sm text-red-400">Could not load customers.</li>
+            <li className="px-4 py-2 text-on-danger-soft">Could not load customers.</li>
           )}
           {results.isSuccess && items.length === 0 && (
-            <li className="px-3 py-2 text-sm text-slate-400">
+            <li className="px-4 py-2 text-muted">
               {search ? 'No customers match.' : 'No customers yet.'}
             </li>
           )}
@@ -219,10 +219,11 @@ export default function CustomerPicker({
                 choose(customer);
               }}
               onMouseEnter={() => setActiveIndex(index)}
-              className={`cursor-pointer px-3 py-2 text-sm ${index === activeIndex ? 'bg-slate-800' : ''}`}
+              className={`flex cursor-pointer items-center gap-2 px-4 py-2 ${index === activeIndex ? 'bg-surface-raised' : ''}`}
             >
-              <span className="text-slate-100">{customer.name}</span>
-              <span className="ml-2 text-xs text-slate-400">
+              <Avatar name={customer.name} />
+              <span className="text-label-lg">{customer.name}</span>
+              <span className="text-body-sm text-muted">
                 {customer.trn ? formatTrn(customer.trn) : customer.address?.city}
               </span>
             </li>
@@ -236,7 +237,7 @@ export default function CustomerPicker({
               pick(ADD_NEW);
             }}
             onMouseEnter={() => setActiveIndex(options.length - 1)}
-            className={`flex cursor-pointer items-center gap-2 border-t border-slate-800 px-3 py-2 text-sm text-emerald-300 ${activeOption === ADD_NEW ? 'bg-slate-800' : ''}`}
+            className={`flex cursor-pointer items-center gap-2 border-t px-4 py-2.5 text-label-lg text-link ${activeOption === ADD_NEW ? 'bg-surface-raised' : ''}`}
           >
             <Plus aria-hidden="true" className="size-4" />
             {text.trim() ? `Add “${text.trim()}” as a new customer` : 'Add new customer'}

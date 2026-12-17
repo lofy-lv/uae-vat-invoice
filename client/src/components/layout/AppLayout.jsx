@@ -1,72 +1,38 @@
-import { useEffect, useState } from 'react';
-import { Outlet } from 'react-router';
-import { X } from 'lucide-react';
+import { Outlet, useMatch } from 'react-router';
+import MobileTabBar from './MobileTabBar.jsx';
+import MobileTopbar from './MobileTopbar.jsx';
 import ProfileBanner from './ProfileBanner.jsx';
 import Sidebar from './Sidebar.jsx';
-import Topbar from './Topbar.jsx';
 
 export default function AppLayout() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const closeMenu = () => setIsMenuOpen(false);
-
-  useEffect(() => {
-    if (!isMenuOpen) return undefined;
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') setIsMenuOpen(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isMenuOpen]);
+  // The invoice form pins its own total and buttons to the bottom of small screens.
+  const isCreating = useMatch('/invoices/new');
+  const isEditing = useMatch('/invoices/:id/edit');
+  const hasOwnBottomBar = Boolean(isCreating || isEditing);
 
   return (
     <div className="min-h-screen">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-emerald-600 focus:px-3 focus:py-2 focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-white"
       >
         Skip to content
       </a>
 
-      <aside className="fixed inset-y-0 left-0 hidden w-60 border-r border-slate-800 bg-slate-950 md:block">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 bg-sidebar lg:block dark:border-r">
         <Sidebar />
       </aside>
 
-      {isMenuOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <button
-            type="button"
-            aria-label="Close menu"
-            tabIndex={-1}
-            onClick={closeMenu}
-            className="absolute inset-0 bg-black/60"
-          />
-          <div
-            id="mobile-menu"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Menu"
-            className="relative h-full w-64 max-w-[80%] border-r border-slate-800 bg-slate-950 shadow-xl"
-          >
-            <button
-              type="button"
-              onClick={closeMenu}
-              aria-label="Close menu"
-              autoFocus
-              className="absolute right-3 top-5 rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-400"
-            >
-              <X aria-hidden="true" className="size-5" />
-            </button>
-            <Sidebar onNavigate={closeMenu} />
-          </div>
-        </div>
-      )}
-
-      <div className="flex min-h-screen flex-col md:pl-60">
-        <Topbar onOpenMenu={() => setIsMenuOpen(true)} isMenuOpen={isMenuOpen} />
-        <main id="main-content" className="flex-1 px-4 py-8 md:px-8">
-          <ProfileBanner />
+      <div className="flex min-h-screen flex-col lg:pl-60">
+        <ProfileBanner />
+        <MobileTopbar />
+        <main
+          id="main-content"
+          className="mx-auto w-full max-w-[90rem] flex-1 px-4 pb-28 pt-4 lg:px-6 lg:pb-8 lg:pt-6"
+        >
           <Outlet />
         </main>
+        {!hasOwnBottomBar && <MobileTabBar />}
       </div>
     </div>
   );

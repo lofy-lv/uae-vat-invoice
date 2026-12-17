@@ -47,7 +47,7 @@ export default function InvoiceSettingsForm({ profile }) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <FormField
           label="Invoice number prefix"
           hint="2 to 6 letters. INV gives numbers like INV-2026-0001."

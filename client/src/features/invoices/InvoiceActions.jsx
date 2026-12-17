@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Ban, Copy, Download, Pencil, Send, Trash2 } from 'lucide-react';
@@ -14,10 +14,8 @@ import {
 import { invoiceKeys } from '../../api/queryKeys.js';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import LinkButton from '../../components/ui/LinkButton.jsx';
 import VoidDialog from './VoidDialog.jsx';
-
-const secondaryLink =
-  'inline-flex items-center justify-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-medium text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400';
 
 /**
  * What can be done depends on the status, mirroring the server's rules:
@@ -84,7 +82,11 @@ export default function InvoiceActions({ invoice, profileComplete }) {
   });
 
   const downloadButton = (
-    <Button variant="secondary" onClick={() => download.mutate()} isLoading={download.isPending}>
+    <Button
+      variant={invoice.status === 'draft' ? 'secondary' : 'primary'}
+      onClick={() => download.mutate()}
+      isLoading={download.isPending}
+    >
       {!download.isPending && <Download aria-hidden="true" className="size-4" />}
       {invoice.status === 'draft' ? 'Draft PDF' : 'Download PDF'}
     </Button>
@@ -97,18 +99,18 @@ export default function InvoiceActions({ invoice, profileComplete }) {
   );
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="grid w-full grid-cols-2 gap-2 max-sm:*:last:odd:col-span-2 sm:flex sm:w-auto sm:flex-wrap">
       {invoice.status === 'draft' && (
         <>
-          <Button variant="ghost" className="text-red-300" onClick={() => setDialog('delete')}>
+          <Button variant="dangerOutline" onClick={() => setDialog('delete')}>
             <Trash2 aria-hidden="true" className="size-4" />
             Delete
           </Button>
           {downloadButton}
-          <Link to={`/invoices/${invoice._id}/edit`} className={secondaryLink}>
+          <LinkButton variant="secondary" to={`/invoices/${invoice._id}/edit`}>
             <Pencil aria-hidden="true" className="size-4" />
             Edit
-          </Link>
+          </LinkButton>
           <Button
             onClick={() => setDialog('issue')}
             disabled={!profileComplete}
@@ -122,11 +124,11 @@ export default function InvoiceActions({ invoice, profileComplete }) {
 
       {invoice.status === 'issued' && (
         <>
-          <Button variant="ghost" className="text-red-300" onClick={() => setDialog('void')}>
+          {duplicateButton}
+          <Button variant="dangerOutline" onClick={() => setDialog('void')}>
             <Ban aria-hidden="true" className="size-4" />
             Void
           </Button>
-          {duplicateButton}
           {downloadButton}
         </>
       )}

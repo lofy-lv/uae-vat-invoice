@@ -12,7 +12,7 @@ export default function ProtectedRoute() {
   if (isError) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
-        <p role="alert" className="text-slate-300">
+        <p role="alert" className="text-muted">
           We could not reach the server to check your session.
         </p>
         <Button variant="secondary" onClick={() => refetch()}>

@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router';
-import { AlertTriangle } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { useBusinessProfile } from '../../hooks/useBusinessProfile.js';
 import { PROFILE_FIELD_LABELS } from '../../lib/format.js';
 
@@ -15,25 +15,20 @@ export default function ProfileBanner() {
   return (
     <div
       role="status"
-      className="mb-6 flex flex-col gap-3 rounded-xl border border-amber-700/60 bg-amber-950/40 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+      className="flex gap-2 border-b border-warning/40 bg-warning-soft px-4 py-2 text-body-sm text-on-warning-soft lg:px-6"
     >
-      <div className="flex gap-3">
-        <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-amber-400" />
-        <div>
-          <p className="font-medium text-amber-200">Complete your business profile</p>
-          <p className="text-amber-100/80">
-            You need to add your {missing.join(', ')} before you can issue invoices.
-          </p>
-        </div>
-      </div>
-      {pathname !== '/settings' && (
-        <Link
-          to="/settings"
-          className="shrink-0 rounded-md bg-amber-500 px-3 py-1.5 text-center font-medium text-slate-950 hover:bg-amber-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
-        >
-          Go to Settings
-        </Link>
-      )}
+      <TriangleAlert aria-hidden="true" className="mt-px size-4 shrink-0" />
+      <p>
+        Complete your business profile to start issuing invoices. Missing: {missing.join(', ')}.
+        {pathname !== '/settings' && (
+          <>
+            {' '}
+            <Link to="/settings" className="font-semibold underline underline-offset-2">
+              Go to Settings
+            </Link>
+          </>
+        )}
+      </p>
     </div>
   );
 }

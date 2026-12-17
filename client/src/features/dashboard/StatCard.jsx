@@ -1,15 +1,27 @@
+import Card from '../../components/ui/Card.jsx';
+
+const TONES = {
+  primary: 'bg-primary-soft text-link',
+  success: 'bg-success-soft text-on-success-soft',
+};
+
 /** One label and number. Render inside a <dl>. */
-export default function StatCard({ label, value, hint, icon: Icon }) {
+export default function StatCard({ label, value, hint, icon: Icon, tone = 'primary' }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
-      <dt className="flex items-center justify-between gap-3 text-sm text-slate-400">
+    <Card as="div" className="flex flex-col p-4 lg:p-6">
+      <dt className="flex min-h-8 items-start justify-between gap-2 text-body-sm text-muted">
         {label}
-        <Icon aria-hidden="true" className="size-4 shrink-0 text-slate-500" />
+        <span
+          aria-hidden="true"
+          className={`flex size-8 shrink-0 items-center justify-center rounded-md lg:size-12 ${TONES[tone]}`}
+        >
+          <Icon className="size-4 lg:size-5" />
+        </span>
       </dt>
-      <dd className="mt-2 break-words text-2xl font-semibold tabular-nums text-slate-100">
+      <dd className="mt-2 break-words text-title-lg font-bold tabular-nums lg:-mt-5 lg:pr-14 lg:text-headline lg:font-bold split:text-[1.75rem] split:leading-9">
         {value}
       </dd>
-      <dd className="mt-1 text-xs text-slate-400">{hint}</dd>
-    </div>
+      <dd className="mt-auto pt-2 text-body-sm text-muted lg:pt-3">{hint}</dd>
+    </Card>
   );
 }

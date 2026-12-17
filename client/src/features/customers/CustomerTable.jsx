@@ -1,90 +1,132 @@
 import { Archive, ArchiveRestore, Pencil } from 'lucide-react';
-import { formatTrn } from '../../lib/format.js';
+import Avatar from '../../components/ui/Avatar.jsx';
+import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
+import DataTable from '../../components/ui/DataTable.jsx';
+import { formatTrn } from '../../lib/format.js';
 
-const th = 'px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-400';
-const td = 'px-4 py-3 align-top';
+const VatBadge = ({ customer }) =>
+  customer.isVatRegistered ? (
+    <Badge tone="success">VAT registered</Badge>
+  ) : (
+    <Badge>Not registered</Badge>
+  );
+
+function RowActions({ customer, onEdit, onToggleArchive, isBusy }) {
+  const ArchiveIcon = customer.isArchived ? ArchiveRestore : Archive;
+  const archiveLabel = customer.isArchived ? 'Restore' : 'Archive';
+  return (
+    <div className="flex justify-end gap-1">
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => onEdit(customer)}
+        aria-label={`Edit ${customer.name}`}
+      >
+        <Pencil aria-hidden="true" className="size-4" />
+        <span className="md:max-xl:hidden">Edit</span>
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        isLoading={isBusy}
+        onClick={() => onToggleArchive(customer, !customer.isArchived)}
+        aria-label={`${archiveLabel} ${customer.name}`}
+      >
+        {!isBusy && <ArchiveIcon aria-hidden="true" className="size-4" />}
+        <span className="md:max-xl:hidden">{archiveLabel}</span>
+      </Button>
+    </div>
+  );
+}
+
+function CustomerCard({ customer, actions }) {
+  const details = [customer.trn ? formatTrn(customer.trn) : 'No TRN', customer.address?.emirate];
+  return (
+    <div className="rounded-lg border bg-surface p-4 shadow-card">
+      <div className="flex items-center gap-2">
+        <Avatar name={customer.name} size="md" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-label-lg">{customer.name}</p>
+          <p className="text-xs text-muted">{details.filter(Boolean).join(' · ')}</p>
+          {customer.email && <p className="truncate text-xs text-muted">{customer.email}</p>}
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <VatBadge customer={customer} />
+          {customer.isArchived && <Badge>Archived</Badge>}
+        </div>
+      </div>
+      <div className="-mb-2 mt-2 flex items-center justify-between border-t pt-2">
+        <p className="text-xs text-muted">
+          {customer.invoiceCount} {customer.invoiceCount === 1 ? 'invoice' : 'invoices'}
+        </p>
+        {actions}
+      </div>
+    </div>
+  );
+}
 
 export default function CustomerTable({ customers, onEdit, onToggleArchive, busyId }) {
+  const actionsFor = (customer) => (
+    <RowActions
+      customer={customer}
+      onEdit={onEdit}
+      onToggleArchive={onToggleArchive}
+      isBusy={busyId === customer._id}
+    />
+  );
+
+  const columns = [
+    {
+      key: 'name',
+      header: 'Name',
+      render: (customer) => (
+        <div className="flex items-center gap-2">
+          <Avatar name={customer.name} />
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-2 text-label-lg">
+              {customer.name}
+              {customer.isArchived && <Badge>Archived</Badge>}
+            </p>
+            {customer.email && <p className="text-xs text-muted">{customer.email}</p>}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'trn',
+      header: 'TRN',
+      className: 'whitespace-nowrap text-body-sm tabular-nums text-muted',
+      render: (customer) => (customer.trn ? formatTrn(customer.trn) : '—'),
+    },
+    {
+      key: 'emirate',
+      header: 'Emirate',
+      className: 'whitespace-nowrap',
+      render: (customer) => customer.address?.emirate ?? '—',
+    },
+    { key: 'vat', header: 'VAT status', render: (customer) => <VatBadge customer={customer} /> },
+    {
+      key: 'invoices',
+      header: 'Invoices',
+      align: 'right',
+      className: 'tabular-nums',
+      render: (customer) => customer.invoiceCount,
+    },
+    {
+      key: 'actions',
+      header: <span className="sr-only">Actions</span>,
+      align: 'right',
+      render: actionsFor,
+    },
+  ];
+
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-800">
-      <table className="min-w-full divide-y divide-slate-800 text-sm">
-        <thead className="bg-slate-900/60">
-          <tr>
-            <th scope="col" className={th}>
-              Name
-            </th>
-            <th scope="col" className={th}>
-              TRN
-            </th>
-            <th scope="col" className={th}>
-              Emirate
-            </th>
-            <th scope="col" className={th}>
-              VAT registered
-            </th>
-            <th scope="col" className={`${th} text-right`}>
-              Invoices
-            </th>
-            <th scope="col" className={`${th} text-right`}>
-              <span className="sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-800">
-          {customers.map((customer) => (
-            <tr key={customer._id} className={customer.isArchived ? 'text-slate-500' : undefined}>
-              <td className={td}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-slate-100">{customer.name}</span>
-                  {customer.isArchived && (
-                    <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-                      Archived
-                    </span>
-                  )}
-                </div>
-                {customer.email && <p className="text-xs text-slate-400">{customer.email}</p>}
-              </td>
-              <td className={`${td} whitespace-nowrap font-mono text-xs`}>
-                {customer.trn ? formatTrn(customer.trn) : '—'}
-              </td>
-              <td className={`${td} whitespace-nowrap`}>{customer.address?.emirate ?? '—'}</td>
-              <td className={td}>{customer.isVatRegistered ? 'Yes' : 'No'}</td>
-              <td className={`${td} text-right tabular-nums`}>{customer.invoiceCount}</td>
-              <td className={`${td} text-right`}>
-                <div className="flex justify-end gap-1">
-                  <Button
-                    variant="ghost"
-                    className="px-2.5 py-1.5"
-                    onClick={() => onEdit(customer)}
-                    aria-label={`Edit ${customer.name}`}
-                  >
-                    <Pencil aria-hidden="true" className="size-4" />
-                    <span className="hidden lg:inline">Edit</span>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="px-2.5 py-1.5"
-                    isLoading={busyId === customer._id}
-                    onClick={() => onToggleArchive(customer, !customer.isArchived)}
-                    aria-label={`${customer.isArchived ? 'Restore' : 'Archive'} ${customer.name}`}
-                  >
-                    {busyId !== customer._id &&
-                      (customer.isArchived ? (
-                        <ArchiveRestore aria-hidden="true" className="size-4" />
-                      ) : (
-                        <Archive aria-hidden="true" className="size-4" />
-                      ))}
-                    <span className="hidden lg:inline">
-                      {customer.isArchived ? 'Restore' : 'Archive'}
-                    </span>
-                  </Button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      caption="Customers"
+      columns={columns}
+      rows={customers}
+      renderCard={(customer) => <CustomerCard customer={customer} actions={actionsFor(customer)} />}
+    />
   );
 }

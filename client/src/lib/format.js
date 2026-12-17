@@ -34,6 +34,9 @@ const dateTimeFormatter = new Intl.DateTimeFormat('en-GB', {
 /** A timestamp in UAE time, e.g. "12 Dec 2026, 14:05". */
 export const formatDateTime = (value) => (value ? dateTimeFormatter.format(new Date(value)) : '—');
 
+/** A MongoDB ObjectId starts with the second it was created, so no extra field is needed. */
+export const createdAtFromId = (id) => new Date(Number.parseInt(String(id).slice(0, 8), 16) * 1000);
+
 const monthFormatter = new Intl.DateTimeFormat('en-GB', {
   month: 'long',
   year: 'numeric',

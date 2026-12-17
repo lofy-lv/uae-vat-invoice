@@ -1,18 +1,19 @@
 import { useId } from 'react';
 import { Controller } from 'react-hook-form';
 import { Trash2 } from 'lucide-react';
-import { formatAED, RATE_LABELS, VAT_RATE_CODES } from '@uae-vat-invoice/shared';
+import { formatAmount, RATE_LABELS, VAT_RATE_CODES } from '@uae-vat-invoice/shared';
+import IconButton from '../../components/ui/IconButton.jsx';
 import Input from '../../components/ui/Input.jsx';
 import MoneyInput from '../../components/ui/MoneyInput.jsx';
 import Select from '../../components/ui/Select.jsx';
 
-// Labels are visible when rows stack on small screens and screen-reader-only in the table view.
+// Labels are visible while a row is stacked and screen-reader-only in the table view.
 function Cell({ label, lineNumber, error, className = '', children }) {
   const id = useId();
   const errorId = `${id}-error`;
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1 block text-xs text-slate-400 md:sr-only">
+      <label htmlFor={id} className="mb-1 block text-label-sm text-muted @2xl:sr-only">
         {label}
         <span className="sr-only">, line {lineNumber}</span>
       </label>
@@ -22,7 +23,7 @@ function Cell({ label, lineNumber, error, className = '', children }) {
         'aria-describedby': error ? errorId : undefined,
       })}
       {error && (
-        <p id={errorId} className="mt-1 text-xs text-red-400">
+        <p id={errorId} className="mt-1 text-xs font-medium text-on-danger-soft">
           {error}
         </p>
       )}
@@ -30,8 +31,11 @@ function Cell({ label, lineNumber, error, className = '', children }) {
   );
 }
 
+// Follows the width of the card, not the screen: the summary column can make the card narrow.
 export const LINE_GRID =
-  'md:grid md:grid-cols-[minmax(0,1fr)_5.5rem_8rem_7rem_9rem_8rem_2.5rem] md:gap-3';
+  '@2xl:grid @2xl:grid-cols-[minmax(0,1fr)_3.75rem_5.5rem_5.25rem_8.5rem_5.5rem_2.25rem] @2xl:gap-2';
+
+const compact = 'px-4 @2xl:px-2';
 
 export default function LineItemRow({
   index,
@@ -47,22 +51,29 @@ export default function LineItemRow({
 
   return (
     <div
-      className={`grid grid-cols-2 gap-3 rounded-lg border border-slate-800 p-3 md:items-start md:rounded-none md:border-0 md:p-0 ${LINE_GRID}`}
+      className={`grid grid-cols-2 gap-3 rounded-md border p-4 @2xl:items-start @2xl:rounded-none @2xl:border-x-0 @2xl:border-t-0 @2xl:px-0 @2xl:py-2 ${LINE_GRID}`}
     >
       <Cell
         label="Description"
         lineNumber={lineNumber}
         error={errors?.description?.message}
-        className="col-span-2 md:col-span-1"
+        className="col-span-2 @2xl:col-span-1"
       >
-        {(p) => <Input placeholder="What you supplied" {...p} {...register(name('description'))} />}
+        {(p) => (
+          <Input
+            placeholder="What you supplied"
+            className={compact}
+            {...p}
+            {...register(name('description'))}
+          />
+        )}
       </Cell>
       <Cell label="Quantity" lineNumber={lineNumber} error={errors?.quantity?.message}>
         {(p) => (
           <Input
             inputMode="decimal"
             autoComplete="off"
-            className="text-right tabular-nums"
+            className={`text-right tabular-nums ${compact}`}
             {...p}
             {...register(name('quantity'))}
           />
@@ -73,7 +84,7 @@ export default function LineItemRow({
           <Controller
             name={name('unitPrice')}
             control={control}
-            render={({ field }) => <MoneyInput {...p} {...field} />}
+            render={({ field }) => <MoneyInput className={compact} {...p} {...field} />}
           />
         )}
       </Cell>
@@ -82,13 +93,17 @@ export default function LineItemRow({
           <Controller
             name={name('discount')}
             control={control}
-            render={({ field }) => <MoneyInput {...p} {...field} />}
+            render={({ field }) => <MoneyInput className={compact} {...p} {...field} />}
           />
         )}
       </Cell>
       <Cell label="VAT rate" lineNumber={lineNumber} error={errors?.vatRateCode?.message}>
         {(p) => (
-          <Select {...p} {...register(name('vatRateCode'))}>
+          <Select
+            className="pl-4 pr-8 @2xl:pl-2 @2xl:pr-7"
+            {...p}
+            {...register(name('vatRateCode'))}
+          >
             {VAT_RATE_CODES.map((code) => (
               <option key={code} value={code}>
                 {RATE_LABELS[code]}
@@ -97,22 +112,20 @@ export default function LineItemRow({
           </Select>
         )}
       </Cell>
-      <div className="flex items-end justify-between md:block md:pt-2 md:text-right">
-        <span className="text-xs text-slate-400 md:sr-only">Line total</span>
-        <span className="tabular-nums text-slate-100">
-          {result ? formatAED(result.totalFils) : '—'}
+      <div className="@2xl:pt-2.5 @2xl:text-right">
+        <span className="block text-label-sm text-muted @2xl:sr-only">Line total (AED)</span>
+        <span className="text-label-lg tabular-nums">
+          {result ? formatAmount(result.totalFils) : '—'}
         </span>
       </div>
-      <div className="col-span-2 flex justify-end md:col-span-1 md:block">
-        <button
-          type="button"
+      <div className="-mr-2 flex justify-end @2xl:m-0">
+        <IconButton
+          icon={Trash2}
+          label={`Remove line ${lineNumber}`}
           onClick={onRemove}
           disabled={!canRemove}
-          aria-label={`Remove line ${lineNumber}`}
-          className="rounded-md p-2 text-slate-400 hover:bg-slate-800 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400"
-        >
-          <Trash2 aria-hidden="true" className="size-4" />
-        </button>
+          className="@2xl:w-9"
+        />
       </div>
     </div>
   );

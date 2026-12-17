@@ -1,4 +1,5 @@
-import { Controller, useForm } from 'react-hook-form';
+import { useEffect } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import {
@@ -18,7 +19,8 @@ import TrnInput from '../../components/ui/TrnInput.jsx';
 import { FormActions } from './SettingsSection.jsx';
 import { pick, toDetailsValues } from './profileValues.js';
 
-export default function BusinessProfileForm({ profile }) {
+/** `onValuesChange` receives what is typed so far, for the live invoice header preview. */
+export default function BusinessProfileForm({ profile, onValuesChange }) {
   const updateBusiness = useUpdateBusiness();
   const {
     register,
@@ -33,10 +35,13 @@ export default function BusinessProfileForm({ profile }) {
     defaultValues: toDetailsValues(profile),
   });
 
+  const values = useWatch({ control });
+  useEffect(() => onValuesChange(values), [values, onValuesChange]);
+
   // PUT replaces the whole profile, so the other section's saved values go along unchanged.
-  const onSubmit = (values) =>
+  const onSubmit = (submitted) =>
     updateBusiness.mutate(
-      { ...pick(profile, INVOICE_SETTINGS_FIELDS), ...values },
+      { ...pick(profile, INVOICE_SETTINGS_FIELDS), ...submitted },
       {
         onSuccess: (data) => {
           reset(toDetailsValues(data.profile));
@@ -52,7 +57,7 @@ export default function BusinessProfileForm({ profile }) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <FormField
           label="Legal name"
           hint="As on your trade licence"
@@ -89,6 +94,7 @@ export default function BusinessProfileForm({ profile }) {
         <FormField
           label="TRN (Tax Registration Number)"
           hint="15 digits"
+          counter={`${(values.trn ?? '').length}/15`}
           error={errors.trn?.message}
         >
           {(p) => (
@@ -112,13 +118,15 @@ export default function BusinessProfileForm({ profile }) {
         <FormField label="Bank name (optional)" error={errors.bankName?.message}>
           {(p) => <Input {...p} {...register('bankName')} />}
         </FormField>
-        <FormField
-          label="IBAN (optional)"
-          hint="AE followed by 21 digits"
-          error={errors.iban?.message}
-        >
-          {(p) => <Input autoComplete="off" spellCheck={false} {...p} {...register('iban')} />}
-        </FormField>
+        <div className="sm:col-span-2">
+          <FormField
+            label="IBAN (optional)"
+            hint="AE followed by 21 digits"
+            error={errors.iban?.message}
+          >
+            {(p) => <Input autoComplete="off" spellCheck={false} {...p} {...register('iban')} />}
+          </FormField>
+        </div>
       </div>
 
       <FormActions>

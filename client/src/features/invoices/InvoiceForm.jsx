@@ -4,17 +4,19 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { AlertTriangle } from 'lucide-react';
-import { invoiceDraftSchema, isLateIssue, todayInUae } from '@uae-vat-invoice/shared';
+import { formatAED, invoiceDraftSchema, isLateIssue, todayInUae } from '@uae-vat-invoice/shared';
 import { getErrorMessage } from '../../api/client.js';
 import { createInvoice, deleteInvoice, issueInvoice, updateInvoice } from '../../api/invoices.js';
 import { invoiceKeys } from '../../api/queryKeys.js';
 import { applyServerErrors } from '../../lib/formErrors.js';
+import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
+import Card from '../../components/ui/Card.jsx';
 import Checkbox from '../../components/ui/Checkbox.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import FormField from '../../components/ui/FormField.jsx';
 import Input from '../../components/ui/Input.jsx';
+import LinkButton from '../../components/ui/LinkButton.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
 import CustomerPicker from './CustomerPicker.jsx';
 import LineItemsTable from './LineItemsTable.jsx';
@@ -31,12 +33,12 @@ const FIELDS = [
   'notes',
 ];
 
-function Card({ title, children }) {
+function FormCard({ title, children }) {
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
-      <h2 className="mb-4 text-base font-semibold">{title}</h2>
+    <Card className="p-4 md:p-6">
+      <h2 className="mb-4 text-title-md">{title}</h2>
       {children}
-    </section>
+    </Card>
   );
 }
 
@@ -136,64 +138,66 @@ export default function InvoiceForm({ invoice = null, defaultValues, profileComp
 
   const busy = pending !== null || remove.isPending;
 
+  const issueHint = profileComplete ? undefined : 'Complete your business profile to issue';
+
   return (
     // Saving only happens through the buttons below, so pressing Enter in a field never issues.
-    <form onSubmit={(event) => event.preventDefault()} noValidate className="space-y-6">
-      <Card title="Dates">
-        <div className="grid gap-5 sm:grid-cols-3">
-          <FormField label="Issue date" error={errors.issueDate?.message}>
-            {(p) => <Input type="date" max={todayInUae()} {...p} {...register('issueDate')} />}
+    <form
+      onSubmit={(event) => event.preventDefault()}
+      noValidate
+      className="grid items-start gap-4 lg:gap-6 split:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+    >
+      <div className="min-w-0 space-y-4 lg:space-y-6">
+        <FormCard title="Customer">
+          <FormField label="Customer" hideLabel error={errors.customerId?.message}>
+            {(p) => (
+              <Controller
+                name="customerId"
+                control={control}
+                render={({ field }) => (
+                  <CustomerPicker
+                    {...p}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                  />
+                )}
+              />
+            )}
           </FormField>
-          <FormField label="Date of supply" error={errors.supplyDate?.message}>
-            {(p) => <Input type="date" {...p} {...register('supplyDate')} />}
-          </FormField>
-          <FormField label="Due date (optional)" error={errors.dueDate?.message}>
-            {(p) => <Input type="date" min={issueDate} {...p} {...register('dueDate')} />}
-          </FormField>
-        </div>
-        {isLateIssue(issueDate, supplyDate) && (
-          <p
-            role="status"
-            className="mt-4 flex gap-2 rounded-md border border-amber-700/60 bg-amber-950/40 px-3 py-2 text-sm text-amber-200"
-          >
-            <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            The issue date is more than 14 days after the date of supply. UAE VAT rules expect a tax
-            invoice within 14 days of supply.
-          </p>
-        )}
-      </Card>
+        </FormCard>
 
-      <Card title="Customer">
-        <FormField label="Customer" error={errors.customerId?.message}>
-          {(p) => (
-            <Controller
-              name="customerId"
-              control={control}
-              render={({ field }) => (
-                <CustomerPicker
-                  {...p}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                />
-              )}
-            />
+        <FormCard title="Dates">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <FormField label="Issue date" error={errors.issueDate?.message}>
+              {(p) => <Input type="date" max={todayInUae()} {...p} {...register('issueDate')} />}
+            </FormField>
+            <FormField label="Date of supply" error={errors.supplyDate?.message}>
+              {(p) => <Input type="date" {...p} {...register('supplyDate')} />}
+            </FormField>
+            <FormField label="Due date (optional)" error={errors.dueDate?.message}>
+              {(p) => <Input type="date" min={issueDate} {...p} {...register('dueDate')} />}
+            </FormField>
+          </div>
+          {isLateIssue(issueDate, supplyDate) && (
+            <Alert tone="warning" role="status" className="mt-4">
+              The issue date is more than 14 days after the date of supply. UAE VAT rules expect a
+              tax invoice within 14 days of supply.
+            </Alert>
           )}
-        </FormField>
-      </Card>
+        </FormCard>
 
-      <Card title="Line items">
-        <LineItemsTable
-          control={control}
-          register={register}
-          errors={errors.lineItems}
-          perLine={live.perLine}
-        />
-      </Card>
+        <FormCard title="Line items">
+          <LineItemsTable
+            control={control}
+            register={register}
+            errors={errors.lineItems}
+            perLine={live.perLine}
+          />
+        </FormCard>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <Card title="Notes and VAT">
-          <div className="space-y-5">
+        <FormCard title="Notes and VAT">
+          <div className="space-y-4">
             <FormField label="Notes (optional)" error={errors.notes?.message}>
               {(p) => <Textarea rows={4} {...p} {...register('notes')} />}
             </FormField>
@@ -203,44 +207,33 @@ export default function InvoiceForm({ invoice = null, defaultValues, profileComp
               {...register('reverseCharge')}
             />
           </div>
-        </Card>
-        <TotalsPanel
-          totals={live.totals}
-          vatBreakdown={live.vatBreakdown}
-          reverseCharge={reverseCharge}
-          skipped={live.skipped}
-        />
+        </FormCard>
       </div>
 
-      <div className="flex flex-col-reverse gap-3 border-t border-slate-800 pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex gap-3">
-          <Link
-            to={invoice ? `/invoices/${invoice._id}` : '/invoices'}
-            className="inline-flex items-center rounded-md px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-slate-400"
+      <TotalsPanel
+        totals={live.totals}
+        vatBreakdown={live.vatBreakdown}
+        reverseCharge={reverseCharge}
+        skipped={live.skipped}
+      >
+        {!profileComplete && (
+          <p className="text-body-sm text-on-warning-soft">
+            Complete your business profile in{' '}
+            <Link to="/settings" className="font-semibold underline underline-offset-2">
+              Settings
+            </Link>{' '}
+            to issue.
+          </p>
+        )}
+        <div className="hidden gap-2 lg:grid">
+          <Button
+            onClick={submit('issue')}
+            isLoading={pending === 'issue'}
+            disabled={busy || !profileComplete}
+            title={issueHint}
           >
-            Cancel
-          </Link>
-          {invoice && (
-            <Button
-              variant="ghost"
-              className="text-red-300"
-              disabled={busy}
-              onClick={() => setConfirmDelete(true)}
-            >
-              Delete draft
-            </Button>
-          )}
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          {!profileComplete && (
-            <p className="text-xs text-amber-300 sm:max-w-56 sm:text-right">
-              Complete your business profile in{' '}
-              <Link to="/settings" className="underline">
-                Settings
-              </Link>{' '}
-              to issue.
-            </p>
-          )}
+            Save and issue
+          </Button>
           <Button
             variant="secondary"
             onClick={submit('draft')}
@@ -249,14 +242,56 @@ export default function InvoiceForm({ invoice = null, defaultValues, profileComp
           >
             {invoice ? 'Save draft' : 'Save as draft'}
           </Button>
-          <Button
-            onClick={submit('issue')}
-            isLoading={pending === 'issue'}
-            disabled={busy || !profileComplete}
-          >
-            Save and issue
-          </Button>
         </div>
+        <p className="text-center text-xs text-muted">
+          Totals are recalculated securely when you issue.
+        </p>
+        <div className="flex justify-between gap-2">
+          <LinkButton
+            variant="ghost"
+            size="sm"
+            to={invoice ? `/invoices/${invoice._id}` : '/invoices'}
+          >
+            Cancel
+          </LinkButton>
+          {invoice && (
+            <Button
+              variant="dangerGhost"
+              size="sm"
+              disabled={busy}
+              onClick={() => setConfirmDelete(true)}
+            >
+              Delete draft
+            </Button>
+          )}
+        </div>
+      </TotalsPanel>
+
+      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-2 border-t bg-surface px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-bar lg:hidden">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs text-muted">Grand total</p>
+          <p className="truncate text-title-lg tabular-nums text-link">
+            {formatAED(live.totals.grandTotalFils)}
+          </p>
+        </div>
+        <Button
+          variant="ghost"
+          className="px-3 text-on-surface"
+          onClick={submit('draft')}
+          isLoading={pending === 'draft'}
+          disabled={busy}
+        >
+          Save draft
+        </Button>
+        <Button
+          onClick={submit('issue')}
+          isLoading={pending === 'issue'}
+          disabled={busy || !profileComplete}
+          title={issueHint}
+          aria-label="Issue: save and issue"
+        >
+          Issue
+        </Button>
       </div>
 
       <ConfirmDialog

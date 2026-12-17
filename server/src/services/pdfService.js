@@ -7,14 +7,15 @@ const CONTENT_WIDTH = PAGE.width - 2 * MARGIN;
 const FOOTER_SPACE = 36;
 const CONTENT_BOTTOM = PAGE.height - MARGIN - FOOTER_SPACE;
 const PAD = 4;
+const ROW_PAD = 7;
 
 const FONT = 'Helvetica';
 const BOLD = 'Helvetica-Bold';
 const COLOR = {
-  text: '#111827',
-  muted: '#4b5563',
-  rule: '#d1d5db',
-  headerFill: '#f3f4f6',
+  text: '#0f172a',
+  muted: '#5b6980',
+  rule: '#d9dde8',
+  accent: '#4f46e5',
   danger: '#b91c1c',
 };
 
@@ -22,13 +23,14 @@ export const REVERSE_CHARGE_STATEMENT = 'VAT payable under the reverse charge me
 export const WATERMARKS = { draft: 'DRAFT - NOT A TAX INVOICE', void: 'VOID' };
 
 const COLUMNS = [
-  { label: 'Description', width: 175, align: 'left' },
+  { label: '#', width: 22, align: 'left' },
+  { label: 'Description', width: 153, align: 'left' },
   { label: 'Qty', width: 40, align: 'right' },
   { label: 'Unit price', width: 60, align: 'right' },
   { label: 'Discount', width: 52, align: 'right' },
   { label: 'VAT %', width: 40, align: 'right' },
   { label: 'VAT', width: 56, align: 'right' },
-  { label: 'Total', width: 72, align: 'right' },
+  { label: 'Total', width: 72, align: 'right', font: BOLD },
 ];
 
 const dateFormatter = new Intl.DateTimeFormat('en-GB', {
@@ -49,7 +51,8 @@ const addressLines = (address = {}) =>
 
 const rateLabel = (line) => (line.vatRateCode === 'EX' ? 'Exempt' : `${line.vatRatePercent}%`);
 
-const lineCells = (line) => [
+const lineCells = (line, index) => [
+  String(index + 1),
   line.description,
   String(line.quantity),
   formatAmount(line.unitPriceFils),
@@ -64,6 +67,23 @@ function write(doc, text, x, y, { font = FONT, size = 9, color = COLOR.text, ...
   return doc.y;
 }
 
+function drawRule(
+  doc,
+  y,
+  { x = MARGIN, width = CONTENT_WIDTH, weight = 0.5, color = COLOR.rule } = {},
+) {
+  doc
+    .moveTo(x, y)
+    .lineTo(x + width, y)
+    .lineWidth(weight)
+    .strokeColor(color)
+    .stroke();
+}
+
+function drawBox(doc, x, y, width, height) {
+  doc.roundedRect(x, y, width, height, 5).lineWidth(0.75).strokeColor(COLOR.rule).stroke();
+}
+
 /** Starts a new page when `height` more points would run into the footer. */
 function ensureSpace(doc, y, height, onNewPage) {
   if (y + height <= CONTENT_BOTTOM) return y;
@@ -71,8 +91,9 @@ function ensureSpace(doc, y, height, onNewPage) {
   return onNewPage ? onNewPage() : MARGIN;
 }
 
-function drawHeader(doc, invoice) {
-  write(doc, 'Tax Invoice', MARGIN, MARGIN, { font: BOLD, size: 24 });
+function drawHeader(doc, invoice, supplier) {
+  write(doc, 'Tax Invoice', MARGIN, MARGIN, { font: BOLD, size: 26 });
+  const supplierBottom = drawParty(doc, 'From', supplier, MARGIN, MARGIN + 40, 260);
 
   const meta = [
     ['Invoice number', invoice.invoiceNumber ?? 'Not issued (draft)'],
@@ -81,14 +102,25 @@ function drawHeader(doc, invoice) {
   ];
   if (invoice.dueDate) meta.push(['Due date', formatDate(invoice.dueDate)]);
 
-  const labelX = MARGIN + 290;
-  let y = MARGIN + 2;
+  const pad = 12;
+  const width = 210;
+  const x = MARGIN + CONTENT_WIDTH - width;
+  const height = meta.length * 16 + 2 * pad - 6;
+  drawBox(doc, x, MARGIN, width, height);
+  let y = MARGIN + pad;
   for (const [label, value] of meta) {
-    write(doc, label, labelX, y, { color: COLOR.muted, width: 90 });
-    write(doc, value, labelX + 90, y, { font: BOLD, width: 115, align: 'right' });
-    y += 14;
+    write(doc, label, x + pad, y, { color: COLOR.muted, width: 75 });
+    write(doc, value, x + pad + 75, y, {
+      font: BOLD,
+      width: width - 2 * pad - 75,
+      align: 'right',
+    });
+    y += 16;
   }
-  return Math.max(y, MARGIN + 34) + 16;
+
+  const bottom = Math.max(supplierBottom, MARGIN + height) + 14;
+  drawRule(doc, bottom, { weight: 1.5, color: COLOR.accent });
+  return bottom + 16;
 }
 
 function drawParty(doc, title, party, x, y, width) {
@@ -120,11 +152,11 @@ function drawVoidNotice(doc, invoice, y) {
 }
 
 function drawTableHeader(doc, y) {
-  const height = 18;
-  doc.rect(MARGIN, y, CONTENT_WIDTH, height).fill(COLOR.headerFill);
+  const height = 22;
+  drawRule(doc, y, { weight: 0.75, color: COLOR.text });
   let x = MARGIN;
   for (const column of COLUMNS) {
-    write(doc, column.label, x + PAD, y + 5, {
+    write(doc, column.label, x + PAD, y + 7, {
       font: BOLD,
       size: 8,
       width: column.width - 2 * PAD,
@@ -132,6 +164,7 @@ function drawTableHeader(doc, y) {
     });
     x += column.width;
   }
+  drawRule(doc, y + height, { weight: 0.75, color: COLOR.text });
   return y + height;
 }
 
@@ -146,121 +179,158 @@ function drawLineItems(doc, invoice, startY) {
   write(doc, 'All amounts in AED', MARGIN, startY, { size: 8, color: COLOR.muted });
   let y = drawTableHeader(doc, startY + 12);
 
-  for (const line of invoice.lineItems) {
-    const cells = lineCells(line);
-    doc.font(FONT).fontSize(9);
+  invoice.lineItems.forEach((line, index) => {
+    const cells = lineCells(line, index);
     const textHeight = Math.max(
-      ...cells.map((cell, i) => doc.heightOfString(cell, { width: COLUMNS[i].width - 2 * PAD })),
+      ...cells.map((cell, i) =>
+        doc
+          .font(COLUMNS[i].font ?? FONT)
+          .fontSize(9)
+          .heightOfString(cell, { width: COLUMNS[i].width - 2 * PAD }),
+      ),
     );
-    const rowHeight = textHeight + 2 * PAD + 2;
+    const rowHeight = textHeight + 2 * ROW_PAD;
 
     // A row never splits across pages; the table header is repeated on each new page.
     y = ensureSpace(doc, y, rowHeight, continuedHeader);
 
     let x = MARGIN;
     cells.forEach((cell, i) => {
-      write(doc, cell, x + PAD, y + PAD + 1, {
+      write(doc, cell, x + PAD, y + ROW_PAD + 1.5, {
+        font: COLUMNS[i].font,
         width: COLUMNS[i].width - 2 * PAD,
         align: COLUMNS[i].align,
       });
       x += COLUMNS[i].width;
     });
     y += rowHeight;
-    doc
-      .moveTo(MARGIN, y)
-      .lineTo(MARGIN + CONTENT_WIDTH, y)
-      .lineWidth(0.5)
-      .strokeColor(COLOR.rule)
-      .stroke();
-  }
-  return y + 14;
+    drawRule(doc, y);
+  });
+  return y + 18;
 }
 
-function drawSummary(doc, invoice, startY) {
-  const { totals, vatBreakdown } = invoice;
-  const totalRows = [
+const VAT_SUMMARY_WIDTH = 245;
+const TOTALS_HEIGHT = 108;
+
+function drawVatSummary(doc, vatBreakdown, x, y) {
+  const columns = [
+    { width: 85, align: 'left' },
+    { width: 85, align: 'right' },
+    { width: 75, align: 'right' },
+  ];
+  const rowHeight = 18;
+  const rows = [
+    ['Rate', 'Taxable (AED)', 'VAT (AED)'],
+    ...vatBreakdown.map((row) => [
+      RATE_LABELS[row.rateCode],
+      formatAmount(row.taxableFils),
+      formatAmount(row.vatFils),
+    ]),
+  ];
+
+  write(doc, 'VAT summary', x, y, { font: BOLD, size: 10 });
+  const top = y + 16;
+  drawBox(doc, x, top, VAT_SUMMARY_WIDTH, rows.length * rowHeight);
+  rows.forEach((cells, rowIndex) => {
+    const rowTop = top + rowIndex * rowHeight;
+    if (rowIndex > 0) drawRule(doc, rowTop, { x, width: VAT_SUMMARY_WIDTH });
+    let cellX = x;
+    cells.forEach((cell, i) => {
+      write(doc, cell, cellX + 8, rowTop + 5, {
+        font: rowIndex === 0 ? BOLD : FONT,
+        size: rowIndex === 0 ? 8 : 9,
+        width: columns[i].width - 16,
+        align: columns[i].align,
+      });
+      cellX += columns[i].width;
+    });
+  });
+  return top + rows.length * rowHeight;
+}
+
+function drawTotals(doc, totals, x, y, width) {
+  const pad = 12;
+  const inner = width - 2 * pad;
+  const rows = [
     ['Subtotal', formatAED(totals.subtotalFils)],
     ['Discount', totals.discountFils ? `- ${formatAED(totals.discountFils)}` : formatAED(0)],
     ['Taxable amount', formatAED(totals.taxableFils)],
     ['VAT', formatAED(totals.vatFils)],
   ];
-  const height = Math.max(totalRows.length * 15 + 30, vatBreakdown.length * 14 + 34);
-  let y = ensureSpace(doc, startY, height);
 
-  // VAT summary by rate, on the left.
-  const leftWidth = 250;
-  write(doc, 'VAT summary', MARGIN, y, { font: BOLD, size: 10 });
-  let left = y + 16;
-  write(doc, 'Rate', MARGIN, left, { font: BOLD, size: 8, color: COLOR.muted, width: 90 });
-  write(doc, 'Taxable (AED)', MARGIN + 90, left, {
-    font: BOLD,
-    size: 8,
-    color: COLOR.muted,
-    width: 85,
-    align: 'right',
-  });
-  write(doc, 'VAT (AED)', MARGIN + 175, left, {
-    font: BOLD,
-    size: 8,
-    color: COLOR.muted,
-    width: 75,
-    align: 'right',
-  });
-  left += 13;
-  for (const row of vatBreakdown) {
-    write(doc, RATE_LABELS[row.rateCode], MARGIN, left, { width: 90 });
-    write(doc, formatAmount(row.taxableFils), MARGIN + 90, left, { width: 85, align: 'right' });
-    write(doc, formatAmount(row.vatFils), MARGIN + 175, left, { width: 75, align: 'right' });
-    left += 14;
+  drawBox(doc, x, y, width, TOTALS_HEIGHT);
+  let cursor = y + pad;
+  for (const [label, value] of rows) {
+    write(doc, label, x + pad, cursor, { color: COLOR.muted, width: 80 });
+    write(doc, value, x + pad + 80, cursor, { width: inner - 80, align: 'right' });
+    cursor += 15;
   }
-
-  // Totals, on the right.
-  const labelX = MARGIN + leftWidth + 40;
-  const valueWidth = CONTENT_WIDTH - leftWidth - 40 - 100;
-  let right = y;
-  for (const [label, value] of totalRows) {
-    write(doc, label, labelX, right, { color: COLOR.muted, width: 100 });
-    write(doc, value, labelX + 100, right, { width: valueWidth, align: 'right' });
-    right += 15;
-  }
-  doc
-    .moveTo(labelX, right)
-    .lineTo(MARGIN + CONTENT_WIDTH, right)
-    .lineWidth(1)
-    .strokeColor(COLOR.text)
-    .stroke();
-  right += 6;
-  write(doc, 'Grand total', labelX, right, { font: BOLD, size: 11, width: 100 });
-  write(doc, formatAED(totals.grandTotalFils), labelX + 100, right, {
+  drawRule(doc, cursor + 1, { x: x + pad, width: inner, weight: 0.75, color: COLOR.text });
+  cursor += 9;
+  write(doc, 'Grand total', x + pad, cursor + 1, { font: BOLD, size: 11, width: 75 });
+  write(doc, formatAED(totals.grandTotalFils), x + pad + 75, cursor, {
     font: BOLD,
-    size: 11,
-    width: valueWidth,
+    size: 12,
+    width: inner - 75,
     align: 'right',
   });
-  right += 18;
+  return y + TOTALS_HEIGHT;
+}
 
+function drawSummary(doc, invoice, startY) {
+  const { totals, vatBreakdown } = invoice;
+  const height = Math.max(TOTALS_HEIGHT, (vatBreakdown.length + 1) * 18 + 16);
+  const y = ensureSpace(doc, startY, height);
+
+  const left = drawVatSummary(doc, vatBreakdown, MARGIN, y);
+  const totalsX = MARGIN + VAT_SUMMARY_WIDTH + 20;
+  const right = drawTotals(doc, totals, totalsX, y, MARGIN + CONTENT_WIDTH - totalsX);
   return Math.max(left, right) + 16;
 }
 
 function drawFootnotes(doc, invoice, supplier, startY) {
   let y = startY;
-  const block = (title, text, { bold = false } = {}) => {
-    doc.font(bold ? BOLD : FONT).fontSize(9);
-    const height = doc.heightOfString(text, { width: CONTENT_WIDTH }) + (title ? 14 : 0) + 10;
-    y = ensureSpace(doc, y, height);
-    if (title) y = write(doc, title, MARGIN, y, { font: BOLD, size: 10 }) + 2;
-    y = write(doc, text, MARGIN, y, { font: bold ? BOLD : FONT, width: CONTENT_WIDTH }) + 10;
-  };
-
-  if (invoice.reverseCharge) block(null, REVERSE_CHARGE_STATEMENT, { bold: true });
-  if (invoice.notes) block('Notes', invoice.notes);
+  if (invoice.reverseCharge) {
+    y = ensureSpace(doc, y, 24);
+    y = write(doc, REVERSE_CHARGE_STATEMENT, MARGIN, y, { font: BOLD, width: CONTENT_WIDTH }) + 12;
+  }
 
   const bank = [
     supplier.bankName && `Bank: ${supplier.bankName}`,
     supplier.iban && `IBAN: ${supplier.iban}`,
     supplier.legalName && `Account name: ${supplier.legalName}`,
   ].filter(Boolean);
-  if (supplier.bankName || supplier.iban) block('Bank details', bank.join('\n'));
+  const blocks = [];
+  if (invoice.notes) blocks.push(['Notes', invoice.notes]);
+  if (supplier.bankName || supplier.iban) blocks.push(['Bank details', bank.join('\n')]);
+  if (blocks.length === 0) return;
+
+  const heightOf = (text, width) => {
+    doc.font(FONT).fontSize(9);
+    return doc.heightOfString(text, { width }) + 14;
+  };
+  const drawBlock = ([title, text], x, top, width) => {
+    const textY = write(doc, title, x, top, { font: BOLD, size: 10 }) + 2;
+    return write(doc, text, x, textY, { width });
+  };
+
+  const gap = 20;
+  const columnWidth = (CONTENT_WIDTH - gap) / 2;
+  const rowHeight = Math.max(...blocks.map(([, text]) => heightOf(text, columnWidth)));
+  if (rowHeight + 12 <= CONTENT_BOTTOM - MARGIN) {
+    y = ensureSpace(doc, y, rowHeight + 12);
+    drawRule(doc, y);
+    blocks.forEach((block, i) => {
+      drawBlock(block, MARGIN + i * (columnWidth + gap), y + 12, columnWidth);
+    });
+    return;
+  }
+
+  // Notes longer than a page cannot sit in a column: let PDFKit flow them at full width.
+  for (const block of blocks) {
+    y = ensureSpace(doc, y, heightOf(block[1], CONTENT_WIDTH));
+    y = drawBlock(block, MARGIN, y, CONTENT_WIDTH) + 10;
+  }
 }
 
 function drawWatermark(doc, label) {
@@ -280,17 +350,22 @@ function drawWatermark(doc, label) {
 function decoratePages(doc, invoice) {
   const { start, count } = doc.bufferedPageRange();
   const watermark = WATERMARKS[invoice.status];
+  const footerText = `This is a computer-generated ${invoice.status === 'draft' ? 'draft' : 'tax invoice'}.`;
   for (let i = start; i < start + count; i += 1) {
     doc.switchToPage(i);
     // Writing below the bottom margin would make PDFKit start a new page; lift it while drawing.
     const bottom = doc.page.margins.bottom;
     doc.page.margins.bottom = 0;
+    const footer = { size: 8, color: COLOR.muted, width: CONTENT_WIDTH, lineBreak: false };
+    const footerY = PAGE.height - MARGIN + 4;
+    drawRule(doc, footerY - 10);
+    write(doc, footerText, MARGIN, footerY, footer);
     write(
       doc,
       `${invoice.invoiceNumber ?? 'Draft'}  |  Page ${i - start + 1} of ${count}`,
       MARGIN,
-      PAGE.height - MARGIN + 10,
-      { size: 8, color: COLOR.muted, width: CONTENT_WIDTH, align: 'center', lineBreak: false },
+      footerY,
+      { ...footer, align: 'right' },
     );
     if (watermark) drawWatermark(doc, watermark);
     doc.page.margins.bottom = bottom;
@@ -318,10 +393,8 @@ export function createInvoicePdf(
     },
   });
 
-  let y = drawHeader(doc, invoice);
-  const leftBottom = drawParty(doc, 'From', supplier, MARGIN, y, 235);
-  const rightBottom = drawParty(doc, 'Bill to', customer, MARGIN + 260, y, 235);
-  y = Math.max(leftBottom, rightBottom) + 20;
+  let y = drawHeader(doc, invoice, supplier);
+  y = drawParty(doc, 'Bill to', customer, MARGIN, y, CONTENT_WIDTH) + 18;
 
   if (invoice.status === 'void') y = drawVoidNotice(doc, invoice, y);
   y = drawLineItems(doc, invoice, y);

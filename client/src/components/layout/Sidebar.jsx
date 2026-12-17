@@ -1,35 +1,36 @@
 import { NavLink } from 'react-router';
-import { FileText, LayoutDashboard, Settings, Users } from 'lucide-react';
+import { LogOut } from 'lucide-react';
+import { useAuth, useLogout } from '../../hooks/useAuth.js';
+import { businessDisplayName, useBusinessProfile } from '../../hooks/useBusinessProfile.js';
+import Logo from './Logo.jsx';
+import { navLinks } from './navLinks.js';
 
-const links = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/invoices', label: 'Invoices', icon: FileText },
-  { to: '/customers', label: 'Customers', icon: Users },
-  { to: '/settings', label: 'Settings', icon: Settings },
-];
+const pill =
+  'flex w-full items-center gap-4 rounded-full px-4 py-2 text-label-lg transition-colors focus-visible:outline-white';
+const idle = 'text-sidebar-muted hover:bg-white/10 hover:text-white';
 
-const linkClass = ({ isActive }) =>
-  `flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-emerald-400 ${
-    isActive ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800/60 hover:text-white'
-  }`;
+export default function Sidebar() {
+  const { user } = useAuth();
+  const { data: business } = useBusinessProfile();
+  const logout = useLogout();
 
-export default function Sidebar({ onNavigate }) {
   return (
-    <div className="flex h-full flex-col gap-6 px-3 py-5">
-      <div className="flex items-center gap-2 px-3">
-        <span
-          aria-hidden="true"
-          className="flex size-8 items-center justify-center rounded-md bg-emerald-600 text-sm font-bold text-white"
-        >
-          V
-        </span>
-        <span className="font-semibold tracking-tight text-white">UAE VAT Invoice</span>
+    <div className="flex h-full flex-col gap-8 overflow-y-auto p-6">
+      <div className="flex items-center gap-2 px-1">
+        <Logo />
+        <span className="text-title-md text-white">VAT Invoice</span>
       </div>
       <nav aria-label="Main">
         <ul className="space-y-1">
-          {links.map(({ to, label, icon: Icon }) => (
+          {navLinks.map(({ to, label, icon: Icon }) => (
             <li key={to}>
-              <NavLink to={to} end={to === '/'} className={linkClass} onClick={onNavigate}>
+              <NavLink
+                to={to}
+                end={to === '/'}
+                className={({ isActive }) =>
+                  `${pill} ${isActive ? 'bg-sidebar-pill text-white' : idle}`
+                }
+              >
                 <Icon aria-hidden="true" className="size-4" />
                 {label}
               </NavLink>
@@ -37,6 +38,29 @@ export default function Sidebar({ onNavigate }) {
           ))}
         </ul>
       </nav>
+      <div className="mt-auto border-t border-sidebar-border pt-6">
+        <div className="mb-4 px-1">
+          <p className="text-xs text-sidebar-muted">Business profile</p>
+          <p className="truncate text-label-lg text-white">
+            {businessDisplayName(business?.profile)}
+          </p>
+          {user && (
+            <p title={user.email} className="truncate text-xs text-sidebar-muted">
+              {user.email}
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => logout.mutate()}
+          disabled={logout.isPending}
+          aria-busy={logout.isPending || undefined}
+          className={`${pill} ${idle} disabled:opacity-60`}
+        >
+          <LogOut aria-hidden="true" className="size-4" />
+          Logout
+        </button>
+      </div>
     </div>
   );
 }

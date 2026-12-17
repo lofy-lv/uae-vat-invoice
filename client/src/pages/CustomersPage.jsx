@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search, Users } from 'lucide-react';
+import { Plus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { fetchCustomers, setCustomerArchived } from '../api/customers.js';
 import { getErrorMessage } from '../api/client.js';
 import { customerKeys } from '../api/queryKeys.js';
 import { useDebounce } from '../hooks/useDebounce.js';
+import PageHeader from '../components/layout/PageHeader.jsx';
 import Button from '../components/ui/Button.jsx';
-import Checkbox from '../components/ui/Checkbox.jsx';
-import Input from '../components/ui/Input.jsx';
+import Card from '../components/ui/Card.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
+import SearchInput from '../components/ui/SearchInput.jsx';
 import SidePanel from '../components/ui/SidePanel.jsx';
-import { EmptyState, ErrorState, LoadingState } from '../components/ui/States.jsx';
+import { EmptyState, ErrorState } from '../components/ui/States.jsx';
+import Switch from '../components/ui/Switch.jsx';
+import TableSkeleton from '../components/ui/TableSkeleton.jsx';
 import CustomerForm from '../features/customers/CustomerForm.jsx';
 import CustomerTable from '../features/customers/CustomerTable.jsx';
 
@@ -58,96 +61,85 @@ export default function CustomersPage() {
 
   const data = customers.data;
   const hasFilter = Boolean(debouncedSearch);
+  const addButton = (
+    <Button onClick={() => setPanel({ customer: null })}>
+      <Plus aria-hidden="true" className="size-4" />
+      Add customer
+    </Button>
+  );
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Customers</h1>
-          <p className="mt-1 text-slate-400">
-            Save customers once and pick them when you create an invoice.
-          </p>
-        </div>
-        <Button onClick={() => setPanel({ customer: null })}>
-          <Plus aria-hidden="true" className="size-4" />
-          Add customer
-        </Button>
-      </div>
+    <>
+      <PageHeader
+        title="Customers"
+        count={data && `${data.total} ${data.total === 1 ? 'customer' : 'customers'}`}
+        actions={addButton}
+      />
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full sm:max-w-sm">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500"
-          />
-          <Input
-            type="search"
+      <div className="space-y-4 lg:space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 lg:rounded-lg lg:border lg:bg-surface lg:p-4 lg:shadow-card">
+          <SearchInput
             aria-label="Search customers by name or TRN"
-            placeholder="Search by name or TRN"
-            className="pl-9"
+            placeholder="Search customers or TRN"
+            className="w-full sm:w-80"
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
               setPage(1);
             }}
           />
+          <Switch
+            label="Show archived"
+            className="w-full px-1 sm:w-auto"
+            checked={showArchived}
+            onChange={(event) => {
+              setShowArchived(event.target.checked);
+              setPage(1);
+            }}
+          />
         </div>
-        <Checkbox
-          label="Show archived"
-          checked={showArchived}
-          onChange={(event) => {
-            setShowArchived(event.target.checked);
-            setPage(1);
-          }}
-        />
-      </div>
 
-      {customers.isPending && <LoadingState label="Loading customers" />}
-      {customers.isError && (
-        <ErrorState
-          title="Could not load customers"
-          error={customers.error}
-          onRetry={() => customers.refetch()}
-        />
-      )}
-      {data && data.items.length === 0 && (
-        <EmptyState
-          icon={Users}
-          title={hasFilter ? 'No customers match your search' : 'No customers yet'}
-          description={
-            hasFilter
-              ? 'Try part of the name, or the full 15-digit TRN.'
-              : 'Add the businesses you invoice, so you never retype their details.'
-          }
-          action={
-            !hasFilter && (
-              <Button onClick={() => setPanel({ customer: null })}>
-                <Plus aria-hidden="true" className="size-4" />
-                Add customer
-              </Button>
-            )
-          }
-        />
-      )}
-      {data && data.items.length > 0 && (
-        <div
-          className={`space-y-4 transition-opacity ${customers.isPlaceholderData ? 'opacity-60' : ''}`}
-        >
-          <CustomerTable
-            customers={data.items}
-            onEdit={(customer) => setPanel({ customer })}
-            onToggleArchive={toggleArchive}
-            busyId={archive.isPending ? archive.variables?.id : null}
+        {customers.isPending && <TableSkeleton label="Loading customers" />}
+        {customers.isError && (
+          <ErrorState
+            title="Could not load customers"
+            error={customers.error}
+            onRetry={() => customers.refetch()}
           />
-          <Pagination
-            page={data.page}
-            limit={data.limit}
-            total={data.total}
-            onPageChange={setPage}
-            label="customers"
+        )}
+        {data && data.items.length === 0 && (
+          <EmptyState
+            icon={Users}
+            title={hasFilter ? 'No customers match your search' : 'No customers yet'}
+            description={
+              hasFilter
+                ? 'Try part of the name, or the full 15-digit TRN.'
+                : 'Add the businesses you invoice, so you never retype their details.'
+            }
+            action={!hasFilter && addButton}
           />
-        </div>
-      )}
+        )}
+        {data && data.items.length > 0 && (
+          <Card
+            plainOnMobile
+            className={`transition-opacity ${customers.isPlaceholderData ? 'opacity-60' : ''}`}
+          >
+            <CustomerTable
+              customers={data.items}
+              onEdit={(customer) => setPanel({ customer })}
+              onToggleArchive={toggleArchive}
+              busyId={archive.isPending ? archive.variables?.id : null}
+            />
+            <Pagination
+              page={data.page}
+              limit={data.limit}
+              total={data.total}
+              onPageChange={setPage}
+              label="customers"
+            />
+          </Card>
+        )}
+      </div>
 
       <SidePanel
         open={panel !== null}
@@ -163,6 +155,6 @@ export default function CustomersPage() {
           />
         )}
       </SidePanel>
-    </div>
+    </>
   );
 }

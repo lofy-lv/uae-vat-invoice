@@ -1,7 +1,9 @@
 import { useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import IconButton from './IconButton.jsx';
 
+/** Right-hand drawer. The content fills the height and scrolls itself, so it can pin a footer. */
 export default function SidePanel({ open, onClose, title, children }) {
   const titleId = useId();
 
@@ -25,28 +27,21 @@ export default function SidePanel({ open, onClose, title, children }) {
         aria-label="Close panel"
         tabIndex={-1}
         onClick={onClose}
-        className="absolute inset-0 bg-black/60"
+        className="absolute inset-0 bg-slate-900/40 transition-opacity starting:opacity-0 dark:bg-black/60"
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="absolute inset-y-0 right-0 flex w-full max-w-lg flex-col border-l border-slate-800 bg-slate-950 shadow-2xl"
+        className="absolute inset-y-0 right-0 flex w-full max-w-[30rem] flex-col border-l bg-surface shadow-drawer transition starting:translate-x-8 starting:opacity-0"
       >
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
-          <h2 id={titleId} className="text-lg font-semibold">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b px-6">
+          <h2 id={titleId} className="text-title-lg">
             {title}
           </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close panel"
-            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-400"
-          >
-            <X aria-hidden="true" className="size-5" />
-          </button>
+          <IconButton icon={X} label="Close panel" onClick={onClose} className="-mr-2" />
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
+        <div className="min-h-0 flex-1">{children}</div>
       </div>
     </div>,
     document.body,

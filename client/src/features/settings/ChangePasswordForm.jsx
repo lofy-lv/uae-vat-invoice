@@ -9,7 +9,7 @@ import { useAuth } from '../../hooks/useAuth.js';
 import { applyServerErrors } from '../../lib/formErrors.js';
 import Button from '../../components/ui/Button.jsx';
 import FormField from '../../components/ui/FormField.jsx';
-import Input from '../../components/ui/Input.jsx';
+import PasswordInput from '../../components/ui/PasswordInput.jsx';
 import { FormActions } from './SettingsSection.jsx';
 
 const EMPTY = { currentPassword: '', newPassword: '', confirmPassword: '' };
@@ -44,11 +44,10 @@ export default function ChangePasswordForm() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="max-w-md">
       <input type="email" autoComplete="username" value={user?.email ?? ''} hidden readOnly />
-      <div className="space-y-5">
+      <div className="space-y-4">
         <FormField label="Current password" error={errors.currentPassword?.message}>
           {(p) => (
-            <Input
-              type="password"
+            <PasswordInput
               autoComplete="current-password"
               {...p}
               {...register('currentPassword')}
@@ -60,23 +59,11 @@ export default function ChangePasswordForm() {
           hint={`At least ${PASSWORD_MIN_LENGTH} characters`}
           error={errors.newPassword?.message}
         >
-          {(p) => (
-            <Input
-              type="password"
-              autoComplete="new-password"
-              {...p}
-              {...register('newPassword')}
-            />
-          )}
+          {(p) => <PasswordInput autoComplete="new-password" {...p} {...register('newPassword')} />}
         </FormField>
         <FormField label="Confirm new password" error={errors.confirmPassword?.message}>
           {(p) => (
-            <Input
-              type="password"
-              autoComplete="new-password"
-              {...p}
-              {...register('confirmPassword')}
-            />
+            <PasswordInput autoComplete="new-password" {...p} {...register('confirmPassword')} />
           )}
         </FormField>
       </div>

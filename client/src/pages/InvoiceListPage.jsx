@@ -5,10 +5,16 @@ import { FileText, Plus } from 'lucide-react';
 import { INVOICE_STATUSES } from '@uae-vat-invoice/shared';
 import { fetchInvoices } from '../api/invoices.js';
 import { invoiceKeys } from '../api/queryKeys.js';
+import PageHeader from '../components/layout/PageHeader.jsx';
+import Alert from '../components/ui/Alert.jsx';
 import Button from '../components/ui/Button.jsx';
+import Card from '../components/ui/Card.jsx';
 import DataTable from '../components/ui/DataTable.jsx';
+import LinkButton from '../components/ui/LinkButton.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
-import { EmptyState, ErrorState, LoadingState } from '../components/ui/States.jsx';
+import { EmptyState, ErrorState } from '../components/ui/States.jsx';
+import TableSkeleton from '../components/ui/TableSkeleton.jsx';
+import InvoiceCard from '../features/invoices/InvoiceCard.jsx';
 import InvoiceFilters from '../features/invoices/InvoiceFilters.jsx';
 import { invoiceColumns } from '../features/invoices/invoiceColumns.jsx';
 
@@ -62,81 +68,84 @@ export default function InvoiceListPage() {
   });
   const data = invoices.data;
 
-  return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Invoices</h1>
-          <p className="mt-1 text-slate-400">Every draft, issued and void invoice.</p>
-        </div>
-        <Button onClick={() => navigate('/invoices/new')}>
-          <Plus aria-hidden="true" className="size-4" />
-          New invoice
-        </Button>
-      </div>
+  const newInvoiceButton = (label, className) => (
+    <LinkButton to="/invoices/new" className={className}>
+      <Plus aria-hidden="true" className="size-4" />
+      {label}
+    </LinkButton>
+  );
 
-      <InvoiceFilters
-        filters={filters}
-        onChange={updateFilters}
-        onClear={() => setParams({}, { replace: true })}
-        hasFilters={hasFilters}
+  return (
+    <>
+      <PageHeader
+        title="Invoices"
+        count={data && `${data.total} ${data.total === 1 ? 'invoice' : 'invoices'}`}
+        actions={newInvoiceButton('New invoice', 'max-sm:hidden')}
       />
 
-      {badRange && (
-        <p role="alert" className="text-sm text-red-400">
-          The “Issued to” date must be on or after the “Issued from” date.
-        </p>
-      )}
-      {!badRange && invoices.isPending && <LoadingState label="Loading invoices" />}
-      {!badRange && invoices.isError && (
-        <ErrorState
-          title="Could not load invoices"
-          error={invoices.error}
-          onRetry={() => invoices.refetch()}
+      <div className="space-y-4 lg:space-y-6">
+        <InvoiceFilters
+          filters={filters}
+          onChange={updateFilters}
+          onClear={() => setParams({}, { replace: true })}
+          hasFilters={hasFilters}
         />
-      )}
-      {!badRange && data && data.items.length === 0 && (
-        <EmptyState
-          icon={FileText}
-          title={hasFilters ? 'No invoices match these filters' : 'No invoices yet'}
-          description={
-            hasFilters
-              ? 'Try a different search or date range.'
-              : 'Create your first invoice. It stays a draft until you issue it.'
-          }
-          action={
-            hasFilters ? (
-              <Button variant="secondary" onClick={() => setParams({}, { replace: true })}>
-                Clear filters
-              </Button>
-            ) : (
-              <Button onClick={() => navigate('/invoices/new')}>
-                <Plus aria-hidden="true" className="size-4" />
-                New invoice
-              </Button>
-            )
-          }
-        />
-      )}
-      {!badRange && data && data.items.length > 0 && (
-        <div
-          className={`space-y-4 transition-opacity ${invoices.isPlaceholderData ? 'opacity-60' : ''}`}
-        >
-          <DataTable
-            caption="Invoices"
-            columns={invoiceColumns}
-            rows={data.items}
-            onRowClick={(invoice) => navigate(`/invoices/${invoice._id}`)}
+
+        {badRange && (
+          <Alert tone="danger" role="alert">
+            The “Issued to” date must be on or after the “Issued from” date.
+          </Alert>
+        )}
+        {!badRange && invoices.isPending && <TableSkeleton label="Loading invoices" />}
+        {!badRange && invoices.isError && (
+          <ErrorState
+            title="Could not load invoices"
+            error={invoices.error}
+            onRetry={() => invoices.refetch()}
           />
-          <Pagination
-            page={data.page}
-            limit={data.limit}
-            total={data.total}
-            onPageChange={(page) => updateFilters({ page: page > 1 ? page : '' })}
-            label="invoices"
+        )}
+        {!badRange && data && data.items.length === 0 && (
+          <EmptyState
+            icon={FileText}
+            title={hasFilters ? 'No invoices match these filters' : 'No invoices yet'}
+            description={
+              hasFilters
+                ? 'Try a different search or date range.'
+                : 'Create your first invoice. It stays a draft until you issue it.'
+            }
+            action={
+              hasFilters ? (
+                <Button variant="secondary" onClick={() => setParams({}, { replace: true })}>
+                  Clear filters
+                </Button>
+              ) : (
+                newInvoiceButton('Create your first invoice')
+              )
+            }
           />
-        </div>
-      )}
-    </div>
+        )}
+        {!badRange && data && data.items.length > 0 && (
+          <Card
+            plainOnMobile
+            className={`transition-opacity ${invoices.isPlaceholderData ? 'opacity-60' : ''}`}
+          >
+            <DataTable
+              caption="Invoices"
+              columns={invoiceColumns}
+              rows={data.items}
+              onRowClick={(invoice) => navigate(`/invoices/${invoice._id}`)}
+              renderCard={(invoice) => <InvoiceCard invoice={invoice} />}
+            />
+            <Pagination
+              page={data.page}
+              limit={data.limit}
+              total={data.total}
+              onPageChange={(page) => updateFilters({ page: page > 1 ? page : '' })}
+              label="invoices"
+            />
+          </Card>
+        )}
+      </div>
+    </>
   );
 }

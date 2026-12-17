@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchInvoice } from '../api/invoices.js';
 import { invoiceKeys } from '../api/queryKeys.js';
 import { useBusinessProfile } from '../hooks/useBusinessProfile.js';
+import PageHeader from '../components/layout/PageHeader.jsx';
 import { ErrorState, LoadingState } from '../components/ui/States.jsx';
 import InvoiceForm from '../features/invoices/InvoiceForm.jsx';
 import { invoiceToValues } from '../features/invoices/invoiceValues.js';
@@ -27,13 +28,12 @@ export default function InvoiceEditPage() {
   const failed = invoice.isError ? invoice : business.isError ? business : null;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Edit draft</h1>
-        <p className="mt-1 text-slate-400">
-          Drafts have no invoice number. Issuing assigns the next one and locks the invoice.
-        </p>
-      </div>
+    <>
+      <PageHeader
+        title="Edit draft"
+        parent={{ to: '/invoices', label: 'Invoices' }}
+        subtitle="Drafts have no invoice number. Issuing assigns the next one and locks the invoice."
+      />
 
       {(invoice.isPending || business.isPending) && !failed && (
         <LoadingState label="Loading the draft" />
@@ -53,6 +53,6 @@ export default function InvoiceEditPage() {
           profileComplete={business.data.isComplete}
         />
       )}
-    </div>
+    </>
   );
 }

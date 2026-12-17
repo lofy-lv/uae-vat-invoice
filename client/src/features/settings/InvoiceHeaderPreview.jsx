@@ -1,0 +1,27 @@
+import Logo from '../../components/layout/Logo.jsx';
+import Card from '../../components/ui/Card.jsx';
+
+/** The supplier block of an invoice, from what is currently typed in the profile form. */
+export default function InvoiceHeaderPreview({ values }) {
+  const { line1, line2, city, emirate } = values.address ?? {};
+  const address = [line1, line2, city, emirate].filter(Boolean).join(', ');
+
+  return (
+    <Card aria-labelledby="header-preview" className="p-4 md:p-6">
+      <h2 id="header-preview" className="text-title-md">
+        How your invoice header looks
+      </h2>
+      <p className="mt-0.5 text-body-sm text-muted">Updates as you type.</p>
+      <div className="mt-4 space-y-1 break-words rounded-md border bg-surface-raised p-4 text-body-sm">
+        <div className="mb-3 flex items-center gap-2 border-b pb-3">
+          <Logo />
+          <span className="text-title-md">Tax Invoice</span>
+        </div>
+        <p className="text-title-md">{values.legalName || 'Your legal name'}</p>
+        {values.tradeName && <p>Trading as {values.tradeName}</p>}
+        <p className="text-muted">{address || 'Your address'}</p>
+        <p className="font-semibold">TRN: {values.trn || 'not added yet'}</p>
+      </div>
+    </Card>
+  );
+}

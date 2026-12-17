@@ -1,18 +1,18 @@
-import { Link } from 'react-router';
-import PagePlaceholder from '../components/layout/PagePlaceholder.jsx';
+import { FileQuestion } from 'lucide-react';
+import PageHeader from '../components/layout/PageHeader.jsx';
+import LinkButton from '../components/ui/LinkButton.jsx';
+import { EmptyState } from '../components/ui/States.jsx';
 
 export default function NotFoundPage() {
   return (
-    <PagePlaceholder
-      title="Page not found"
-      description="The page you are looking for does not exist."
-    >
-      <Link
-        to="/"
-        className="mt-6 inline-block rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500"
-      >
-        Go to dashboard
-      </Link>
-    </PagePlaceholder>
+    <>
+      <PageHeader title="Page not found" />
+      <EmptyState
+        icon={FileQuestion}
+        title="There is nothing here"
+        description="The page you are looking for does not exist."
+        action={<LinkButton to="/">Go to dashboard</LinkButton>}
+      />
+    </>
   );
 }
