@@ -45,7 +45,9 @@ export default function LoginPage() {
 
       <main className="flex flex-1 items-start justify-center px-4 py-4 lg:items-center">
         <Card className="w-full max-w-[27.5rem] p-6 lg:p-8">
-          <h1 className="text-headline">Sign in</h1>
+          <h1 tabIndex={-1} className="text-headline outline-none">
+            Sign in
+          </h1>
           <p className="mb-6 text-body-sm text-muted">
             Use the admin account to manage your invoices.
           </p>

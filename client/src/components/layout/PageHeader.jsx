@@ -41,7 +41,8 @@ export default function PageHeader({
           )}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1
-              className={`min-w-0 break-words ${parent ? 'text-title-lg lg:text-headline' : 'text-headline'} ${titleClassName}`}
+              tabIndex={-1}
+              className={`min-w-0 break-words outline-none ${parent ? 'text-title-lg lg:text-headline' : 'text-headline'} ${titleClassName}`}
             >
               {title}
             </h1>
