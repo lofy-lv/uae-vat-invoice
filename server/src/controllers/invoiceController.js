@@ -3,6 +3,7 @@ import {
   deleteDraft,
   duplicateInvoice,
   findInvoiceOr404,
+  findListItems,
   getPrintParties,
   issueInvoice,
   saveDraft,
@@ -36,35 +37,16 @@ async function buildFilter({ search, status, from, to }) {
   return filter;
 }
 
-const toListItem = (invoice) => ({
-  _id: invoice._id,
-  invoiceNumber: invoice.invoiceNumber ?? null,
-  status: invoice.status,
-  issueDate: invoice.issueDate,
-  dueDate: invoice.dueDate,
-  customerId: invoice.customerId?._id ?? invoice.customerId,
-  // Issued and void invoices show the name as printed; drafts show the current record's name.
-  customerName: invoice.customer?.name ?? invoice.customerId?.name ?? null,
-  grandTotalFils: invoice.totals.grandTotalFils,
-  vatFils: invoice.totals.vatFils,
-});
-
 export const listInvoices = async (req, res) => {
   const { page, limit, ...query } = req.validatedQuery;
   const filter = await buildFilter(query);
 
-  const [invoices, total] = await Promise.all([
-    Invoice.find(filter)
-      .sort({ issueDate: -1, _id: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .select('invoiceNumber status issueDate dueDate customerId customer.name totals')
-      .populate('customerId', 'name')
-      .lean(),
+  const [items, total] = await Promise.all([
+    findListItems(filter, { skip: (page - 1) * limit, limit }),
     Invoice.countDocuments(filter),
   ]);
 
-  res.json({ data: { items: invoices.map(toListItem), page, limit, total } });
+  res.json({ data: { items, page, limit, total } });
 };
 
 export const createInvoice = async (req, res) => {

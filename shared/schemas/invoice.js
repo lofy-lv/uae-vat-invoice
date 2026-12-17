@@ -123,6 +123,14 @@ export const invoiceListQuerySchema = cleanObject({
   }
 });
 
+/** Query string of GET /api/stats/summary. Without a month, the current UAE month is used. */
+export const statsSummaryQuerySchema = cleanObject({
+  month: z
+    .string({ error: 'month must be in YYYY-MM format' })
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, { error: 'month must be in YYYY-MM format' })
+    .default(() => todayInUae().slice(0, 7)),
+});
+
 export const VOID_REASON_MIN = 5;
 export const VOID_REASON_MAX = 300;
 

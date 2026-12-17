@@ -1,17 +1,16 @@
 import { useCallback } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { FileText, Plus } from 'lucide-react';
-import { formatAmount, INVOICE_STATUSES } from '@uae-vat-invoice/shared';
+import { INVOICE_STATUSES } from '@uae-vat-invoice/shared';
 import { fetchInvoices } from '../api/invoices.js';
 import { invoiceKeys } from '../api/queryKeys.js';
-import { formatDate } from '../lib/format.js';
 import Button from '../components/ui/Button.jsx';
 import DataTable from '../components/ui/DataTable.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
-import StatusBadge from '../components/ui/StatusBadge.jsx';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States.jsx';
 import InvoiceFilters from '../features/invoices/InvoiceFilters.jsx';
+import { invoiceColumns } from '../features/invoices/invoiceColumns.jsx';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const FILTER_KEYS = ['search', 'status', 'from', 'to'];
@@ -29,45 +28,6 @@ function readFilters(params) {
     page: page > 0 ? page : 1,
   };
 }
-
-const columns = [
-  {
-    key: 'number',
-    header: 'Number',
-    className: 'whitespace-nowrap',
-    render: (invoice) => (
-      <Link
-        to={`/invoices/${invoice._id}`}
-        onClick={(event) => event.stopPropagation()}
-        className="font-medium text-slate-100 hover:text-emerald-300 focus-visible:outline-2 focus-visible:outline-emerald-400"
-      >
-        {invoice.invoiceNumber ?? <span className="italic text-slate-400">Draft</span>}
-      </Link>
-    ),
-  },
-  { key: 'customer', header: 'Customer', render: (invoice) => invoice.customerName ?? '—' },
-  {
-    key: 'issueDate',
-    header: 'Issue date',
-    className: 'whitespace-nowrap',
-    render: (invoice) => formatDate(invoice.issueDate),
-  },
-  {
-    key: 'total',
-    header: 'Total (AED)',
-    align: 'right',
-    className: 'tabular-nums text-slate-100',
-    render: (invoice) => formatAmount(invoice.grandTotalFils),
-  },
-  {
-    key: 'vat',
-    header: 'VAT (AED)',
-    align: 'right',
-    className: 'tabular-nums',
-    render: (invoice) => formatAmount(invoice.vatFils),
-  },
-  { key: 'status', header: 'Status', render: (invoice) => <StatusBadge status={invoice.status} /> },
-];
 
 export default function InvoiceListPage() {
   const navigate = useNavigate();
@@ -164,7 +124,7 @@ export default function InvoiceListPage() {
         >
           <DataTable
             caption="Invoices"
-            columns={columns}
+            columns={invoiceColumns}
             rows={data.items}
             onRowClick={(invoice) => navigate(`/invoices/${invoice._id}`)}
           />

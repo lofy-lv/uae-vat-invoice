@@ -2,6 +2,7 @@ import {
   invoiceDraftSchema,
   invoiceListQuerySchema,
   isLateIssue,
+  statsSummaryQuerySchema,
   todayInUae,
   voidInvoiceSchema,
 } from './invoice.js';
@@ -296,5 +297,23 @@ describe('voidInvoiceSchema', () => {
       false,
     );
     expect(voidInvoiceSchema.safeParse({ reason: { $gt: '' } }).success).toBe(false);
+  });
+});
+
+describe('statsSummaryQuerySchema', () => {
+  it('accepts a YYYY-MM month and defaults to the current UAE month', () => {
+    expect(statsSummaryQuerySchema.parse({ month: '2026-12' })).toEqual({ month: '2026-12' });
+    expect(statsSummaryQuerySchema.parse({})).toEqual({ month: todayInUae().slice(0, 7) });
+  });
+
+  it.each([
+    [{ month: '2026-13' }],
+    [{ month: '2026-00' }],
+    [{ month: '2026-1' }],
+    [{ month: '' }],
+    [{ month: { $gt: '' } }],
+    [{ month: '2026-12', extra: '1' }],
+  ])('rejects %j', (query) => {
+    expect(statsSummaryQuerySchema.safeParse(query).success).toBe(false);
   });
 });

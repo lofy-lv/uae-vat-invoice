@@ -12,4 +12,6 @@ export const invoiceKeys = {
   all: ['invoices'],
   list: (params) => ['invoices', 'list', params],
   detail: (id) => ['invoices', 'detail', id],
+  // Under "invoices" so that every invoice change also refreshes the dashboard.
+  summary: (month) => ['invoices', 'summary', month],
 };

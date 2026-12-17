@@ -33,3 +33,12 @@ const dateTimeFormatter = new Intl.DateTimeFormat('en-GB', {
 
 /** A timestamp in UAE time, e.g. "12 Dec 2026, 14:05". */
 export const formatDateTime = (value) => (value ? dateTimeFormatter.format(new Date(value)) : '—');
+
+const monthFormatter = new Intl.DateTimeFormat('en-GB', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** "2026-12" -> "December 2026". */
+export const formatMonth = (month) => monthFormatter.format(new Date(`${month}-01T00:00:00Z`));

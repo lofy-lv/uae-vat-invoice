@@ -236,3 +236,28 @@ export async function issueInvoice(id) {
     await session.endSession();
   }
 }
+
+const toListItem = (invoice) => ({
+  _id: invoice._id,
+  invoiceNumber: invoice.invoiceNumber ?? null,
+  status: invoice.status,
+  issueDate: invoice.issueDate,
+  dueDate: invoice.dueDate,
+  customerId: invoice.customerId?._id ?? invoice.customerId,
+  // Issued and void invoices show the name as printed; drafts show the current record's name.
+  customerName: invoice.customer?.name ?? invoice.customerId?.name ?? null,
+  grandTotalFils: invoice.totals.grandTotalFils,
+  vatFils: invoice.totals.vatFils,
+});
+
+/** One page of invoices as list rows, newest issue date first. */
+export async function findListItems(filter, { skip = 0, limit }) {
+  const invoices = await Invoice.find(filter)
+    .sort({ issueDate: -1, _id: -1 })
+    .skip(skip)
+    .limit(limit)
+    .select('invoiceNumber status issueDate dueDate customerId customer.name totals')
+    .populate('customerId', 'name')
+    .lean();
+  return invoices.map(toListItem);
+}
