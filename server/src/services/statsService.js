@@ -23,14 +23,14 @@ const monthRange = (first, last = first) => ({
 /**
  * Dashboard figures for `month` ("YYYY-MM", by issue date). Money totals, the trend, the VAT
  * split and top customers count issued invoices only; drafts and void invoices are left out.
- * The trend and top customers cover the six months ending with `month`. The draft count,
- * status counts and the latest invoices cover all months.
+ * The trend and top customers cover the six months ending with `month`. `voidCount` is the
+ * month's void invoices; the draft count, status counts and latest invoices cover all months.
  */
 export async function getMonthlySummary(month) {
   const firstMonth = addMonths(month, 1 - TREND_MONTHS);
   const months = Array.from({ length: TREND_MONTHS }, (_, i) => addMonths(firstMonth, i));
 
-  const [[issued], statuses, recentInvoices] = await Promise.all([
+  const [[issued], statuses, voidCount, recentInvoices] = await Promise.all([
     Invoice.aggregate([
       { $match: { status: 'issued', issueDate: monthRange(firstMonth, month) } },
       {
@@ -75,6 +75,7 @@ export async function getMonthlySummary(month) {
       },
     ]),
     Invoice.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+    Invoice.countDocuments({ status: 'void', issueDate: monthRange(month) }),
     findListItems({}, { limit: RECENT_LIMIT }),
   ]);
 
@@ -101,6 +102,7 @@ export async function getMonthlySummary(month) {
     totalBilledFils: current.totalBilledFils,
     vatChargedFils: current.vatFils,
     draftCount: statusCounts.draft,
+    voidCount,
     previous: {
       month: previous.month,
       issuedCount: previous.issuedCount,

@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 import { Building2, ChevronRight, FilePlus, UserPlus } from 'lucide-react';
-import Card from '../../components/ui/Card.jsx';
 
 const ACTIONS = [
   {
@@ -9,15 +8,13 @@ const ACTIONS = [
     text: 'Create a VAT tax invoice',
     icon: FilePlus,
     tile: 'bg-violet-soft text-on-violet-soft',
-    iconTile: 'bg-violet text-white',
   },
   {
     to: '/customers',
     title: 'Customers',
-    text: 'Save TRNs and billing details',
+    text: 'TRNs and billing details',
     icon: UserPlus,
     tile: 'bg-orange-soft text-on-orange-soft',
-    iconTile: 'bg-orange text-slate-900',
   },
   {
     to: '/settings',
@@ -25,38 +22,35 @@ const ACTIONS = [
     text: 'TRN, address, invoice prefix',
     icon: Building2,
     tile: 'bg-warning-soft text-on-warning-soft',
-    iconTile: 'bg-warning text-slate-900',
   },
 ];
 
+/** A slim row of shortcuts under the month's figures. */
 export default function QuickActions() {
   return (
-    <Card aria-labelledby="quick-actions" className="p-4 md:p-6">
-      <h2 id="quick-actions" className="text-title-md">
-        Quick actions
-      </h2>
-      <ul className="mt-4 grid gap-4 md:grid-cols-3 split:grid-cols-1">
-        {ACTIONS.map(({ to, title, text, icon: Icon, tile, iconTile }) => (
+    <nav aria-label="Quick actions">
+      <ul className="grid gap-2 sm:gap-4 lg:gap-6 xl:grid-cols-3">
+        {ACTIONS.map(({ to, title, text, icon: Icon, tile }) => (
           <li key={to}>
             <Link
               to={to}
-              className={`flex h-full items-center gap-4 rounded-md border p-4 transition hover:brightness-95 dark:hover:brightness-125 ${tile}`}
+              className="flex h-full items-center gap-4 rounded-lg border bg-surface px-4 py-3 shadow-card transition-colors hover:bg-surface-raised lg:px-6 lg:py-4"
             >
               <span
                 aria-hidden="true"
-                className={`flex size-11 shrink-0 items-center justify-center rounded-md ${iconTile}`}
+                className={`flex size-10 shrink-0 items-center justify-center rounded-md ${tile}`}
               >
                 <Icon className="size-5" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-label-lg">{title}</span>
-                <span className="block text-body-sm dark:text-muted">{text}</span>
+                <span className="block text-body-sm text-muted">{text}</span>
               </span>
-              <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+              <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted" />
             </Link>
           </li>
         ))}
       </ul>
-    </Card>
+    </nav>
   );
 }

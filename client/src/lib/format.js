@@ -45,3 +45,6 @@ const monthFormatter = new Intl.DateTimeFormat('en-GB', {
 
 /** "2026-12" -> "December 2026". */
 export const formatMonth = (month) => monthFormatter.format(new Date(`${month}-01T00:00:00Z`));
+
+/** 0.734 -> "73%". */
+export const formatPercent = (share) => `${Math.round(share * 100)}%`;

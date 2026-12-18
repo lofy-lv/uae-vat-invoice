@@ -4,7 +4,7 @@ const RADIUS = 25;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /** Headline figure of the month, with a ring for issued invoices against open drafts. */
-export default function BilledCard({ totalBilledFils, issuedCount, draftCount, change }) {
+export default function BilledCard({ totalBilledFils, issuedCount, draftCount }) {
   const all = issuedCount + draftCount;
   const share = all === 0 ? 0 : issuedCount / all;
 
@@ -15,8 +15,8 @@ export default function BilledCard({ totalBilledFils, issuedCount, draftCount, c
         <dd className="mt-2 break-words text-[1.75rem] font-bold leading-9 tracking-tight tabular-nums xl:text-headline xl:font-bold split:text-[1.75rem] split:leading-9">
           {formatAED(totalBilledFils)}
         </dd>
-        {change && <dd className="mt-2">{change}</dd>}
-        <dd className="mt-3 text-body-sm">
+        <dd className="mt-3 flex items-center gap-2 text-body-sm">
+          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-white" />
           {issuedCount} issued / {draftCount} open {draftCount === 1 ? 'draft' : 'drafts'}
         </dd>
       </div>

@@ -34,6 +34,7 @@ describe('GET /api/stats/summary', () => {
       totalBilledFils: 0,
       vatChargedFils: 0,
       draftCount: 0,
+      voidCount: 0,
       previous: { month: '2025-02', issuedCount: 0, totalBilledFils: 0, vatChargedFils: 0 },
       trend: ['2024-10', '2024-11', '2024-12', '2025-01', '2025-02', '2025-03'].map((month) => ({
         month,
@@ -96,6 +97,8 @@ describe('GET /api/stats/summary', () => {
       vatChargedFils: 1000,
     });
     expect(summary.statusCounts).toEqual({ draft: 1, issued: 6, void: 1 });
+    expect(summary.voidCount).toBe(0);
+    expect((await getSummary(agent, '2025-01')).voidCount).toBe(1);
   });
 
   it('splits the month by VAT rate, with reverse-charge invoices on their own', async () => {

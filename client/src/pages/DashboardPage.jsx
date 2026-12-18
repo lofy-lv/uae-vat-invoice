@@ -8,7 +8,6 @@ import LinkButton from '../components/ui/LinkButton.jsx';
 import { ErrorState, LoadingState } from '../components/ui/States.jsx';
 import BilledCard from '../features/dashboard/BilledCard.jsx';
 import BillingTrend from '../features/dashboard/BillingTrend.jsx';
-import ChangeBadge from '../features/dashboard/ChangeBadge.jsx';
 import InvoiceSearch from '../features/dashboard/InvoiceSearch.jsx';
 import QuickActions from '../features/dashboard/QuickActions.jsx';
 import RecentInvoices from '../features/dashboard/RecentInvoices.jsx';
@@ -18,6 +17,11 @@ import TopCustomers from '../features/dashboard/TopCustomers.jsx';
 import VatByRate from '../features/dashboard/VatByRate.jsx';
 import { formatMonth } from '../lib/format.js';
 
+const plural = (count, word) => `${count} ${count === 1 ? word : `${word}s`}`;
+
+const monthFormatter = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+const shortMonth = (month) => monthFormatter.format(new Date(`${month}-01T00:00:00Z`));
+
 export default function DashboardPage() {
   const month = todayInUae().slice(0, 7);
   const summary = useQuery({
@@ -25,7 +29,8 @@ export default function DashboardPage() {
     queryFn: () => fetchSummary(month),
   });
   const data = summary.data;
-  const lastMonth = data && formatMonth(data.previous.month);
+  const standardRatedFils =
+    data?.vatByCategory.find((category) => category.category === 'SR').taxableFils ?? 0;
 
   return (
     <>
@@ -58,54 +63,39 @@ export default function DashboardPage() {
               totalBilledFils={data.totalBilledFils}
               issuedCount={data.issuedCount}
               draftCount={data.draftCount}
-              change={
-                <ChangeBadge
-                  current={data.totalBilledFils}
-                  previous={data.previous.totalBilledFils}
-                  period={lastMonth}
-                  onDark
-                />
-              }
             />
             <StatCard
               label="Invoices this month"
               value={data.issuedCount}
-              change={
-                <ChangeBadge
-                  current={data.issuedCount}
-                  previous={data.previous.issuedCount}
-                  period={lastMonth}
-                />
-              }
-              hint="Issued, not counting void"
+              hint={[
+                data.voidCount ? `Issued, excluding ${data.voidCount} void` : 'Issued',
+                `${plural(data.draftCount, 'draft')} open`,
+              ].join(' · ')}
               icon={FileText}
             />
             <StatCard
               label="VAT charged"
               value={formatAED(data.vatChargedFils)}
-              change={
-                <ChangeBadge
-                  current={data.vatChargedFils}
-                  previous={data.previous.vatChargedFils}
-                  period={lastMonth}
-                />
-              }
-              hint="This month"
+              hint={`5% UAE VAT on ${formatAED(standardRatedFils)} standard rated`}
               icon={ShieldCheck}
               tone="success"
             />
           </dl>
-          <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-            <div className="min-w-0 lg:col-span-2">
+          <QuickActions />
+          <div className="grid gap-4 lg:gap-6 xl:grid-cols-12">
+            <div className="min-w-0 xl:col-span-8">
               <BillingTrend trend={data.trend} />
             </div>
-            <StatusSummary counts={data.statusCounts} />
+            <div className="xl:col-span-4">
+              <StatusSummary counts={data.statusCounts} />
+            </div>
           </div>
-          <div className="grid items-start gap-4 md:grid-cols-2 lg:gap-6 split:grid-cols-3">
-            <TopCustomers customers={data.topCustomers} />
-            <VatByRate categories={data.vatByCategory} />
-            <div className="md:col-span-2 split:col-span-1">
-              <QuickActions />
+          <div className="grid gap-4 lg:gap-6 xl:grid-cols-12">
+            <div className="min-w-0 xl:col-span-7">
+              <TopCustomers customers={data.topCustomers} />
+            </div>
+            <div className="min-w-0 xl:col-span-5">
+              <VatByRate categories={data.vatByCategory} monthLabel={shortMonth(month)} />
             </div>
           </div>
           <RecentInvoices invoices={data.recentInvoices} />

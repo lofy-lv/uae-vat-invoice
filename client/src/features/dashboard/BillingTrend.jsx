@@ -2,7 +2,7 @@ import { formatAED } from '@uae-vat-invoice/shared';
 import Card from '../../components/ui/Card.jsx';
 import { formatMonth } from '../../lib/format.js';
 
-const TICK_COUNT = 4;
+const TICK_COUNT = 2;
 
 const shortMonth = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
 const monthLabel = (month) => shortMonth.format(new Date(`${month}-01T00:00:00Z`));
@@ -10,13 +10,13 @@ const monthLabel = (month) => shortMonth.format(new Date(`${month}-01T00:00:00Z`
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 const full = new Intl.NumberFormat('en');
 
-/** A round step (1, 2 or 5 × 10ⁿ AED) so the axis reads 0 / 5K / 10K, never 0 / 4,817. */
+/** A round step (1, 2, 2.5, 4 or 5 × 10ⁿ AED) so the axis reads 0 / 40K / 80K, never 0 / 39,350. */
 function axisTicks(maxFils) {
   const maxAed = maxFils / 100;
   if (maxAed === 0) return [0];
   const rough = maxAed / TICK_COUNT;
   const magnitude = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 5, 10].map((m) => m * magnitude).find((s) => s >= rough);
+  const step = [1, 2, 2.5, 4, 5, 10].map((m) => m * magnitude).find((s) => s >= rough);
   const top = Math.ceil(maxAed / step) * step;
   return Array.from({ length: top / step + 1 }, (_, i) => i * step);
 }
@@ -30,19 +30,30 @@ export default function BillingTrend({ trend }) {
   const format = ticks.at(-1) >= 10_000 ? compact : full;
   const height = (fils) => (topFils === 0 ? 0 : (fils / topFils) * 100);
   const hasData = topFils > 0;
+  const current = trend.at(-1);
 
   return (
     <Card aria-labelledby="billing-trend" className="flex h-full flex-col p-4 lg:p-6">
-      <h2 id="billing-trend" className="text-title-md">
-        Billed per month
-      </h2>
-      <p className="text-body-sm text-muted">Last 6 months, issued invoices incl. VAT, in AED</p>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <div>
+          <h2 id="billing-trend" className="text-title-md">
+            Billed per month
+          </h2>
+          <p className="mt-1 text-body-sm text-muted">
+            Last 6 months, issued invoices incl. VAT (AED)
+          </p>
+        </div>
+        <p className="text-body-sm whitespace-nowrap text-muted tabular-nums">
+          {monthLabel(current.month)} {current.month.slice(0, 4)}:{' '}
+          {formatAED(current.totalBilledFils)}
+        </p>
+      </div>
 
       {!hasData ? (
         <p className="mt-4 text-body-md text-muted">No invoices issued in the last 6 months.</p>
       ) : (
-        <div className="mt-6 flex flex-1 flex-col">
-          <div className="flex min-h-48 flex-1 gap-2">
+        <div className="mt-6 flex flex-col">
+          <div className="flex h-44 gap-2">
             <div aria-hidden="true" className="relative w-10 shrink-0">
               {ticks.map((tick) => (
                 <span
@@ -74,11 +85,16 @@ export default function BillingTrend({ trend }) {
                       tabIndex={0}
                       role="img"
                       aria-label={`${formatMonth(month.month)}: ${formatAED(month.totalBilledFils)} billed, ${month.issuedCount} ${invoiceWord(month.issuedCount)}`}
-                      className="group relative flex flex-1 items-end justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      className="group relative flex flex-1 flex-col items-center justify-end rounded-sm px-2 outline-none focus-visible:ring-2 focus-visible:ring-primary sm:px-4"
                     >
+                      {month.totalBilledFils === 0 && (
+                        <div className="h-1 w-full max-w-10 rounded-full bg-chart-grid" />
+                      )}
                       <div
                         style={{ height: `${height(month.totalBilledFils)}%` }}
-                        className="relative w-full max-w-6 rounded-t-sm bg-chart-1 transition-opacity group-hover:opacity-80"
+                        className={`relative w-full max-w-11 rounded-t-md transition-opacity group-hover:opacity-80 ${
+                          isLast ? 'bg-linear-to-t from-primary to-gradient-end' : 'bg-chart-1/45'
+                        }`}
                       >
                         {isLast && month.totalBilledFils > 0 && (
                           <span
