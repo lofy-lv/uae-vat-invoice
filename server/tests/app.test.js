@@ -1,5 +1,8 @@
+import { Writable } from 'node:stream';
+import express from 'express';
+import pinoHttp from 'pino-http';
 import request from 'supertest';
-import app from '../src/app.js';
+import app, { httpLoggerOptions } from '../src/app.js';
 
 describe('app skeleton', () => {
   it('GET /api/health returns ok', async () => {
@@ -36,5 +39,30 @@ describe('app skeleton', () => {
 
     expect(res.status).toBe(413);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+});
+
+describe('request logging', () => {
+  it('hides session tokens in request and response headers', async () => {
+    const lines = [];
+    const stream = new Writable({
+      write(chunk, _encoding, done) {
+        lines.push(chunk.toString());
+        done();
+      },
+    });
+    const logged = express();
+    logged.use(pinoHttp(httpLoggerOptions, stream));
+    logged.get('/login', (_req, res) => res.cookie('session', 'issued-token').end());
+
+    await request(logged)
+      .get('/login')
+      .set('Cookie', 'session=sent-token')
+      .set('Authorization', 'Bearer header-token');
+
+    const output = lines.join('');
+    expect(output).toContain('request completed');
+    expect(output).toContain('[Redacted]');
+    expect(output).not.toMatch(/sent-token|issued-token|header-token/);
   });
 });

@@ -7,7 +7,15 @@ import { env } from './config/env.js';
 import routes from './routes/index.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 
-const httpLogger = pinoHttp({ level: env.isTest ? 'silent' : 'info' });
+// The session cookie is a bearer token: anyone holding a log line could sign in with it.
+export const httpLoggerOptions = {
+  redact: {
+    paths: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
+    censor: '[Redacted]',
+  },
+};
+
+const httpLogger = pinoHttp({ ...httpLoggerOptions, level: env.isTest ? 'silent' : 'info' });
 
 export const logger = httpLogger.logger;
 
