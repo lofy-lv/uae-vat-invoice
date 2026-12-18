@@ -71,12 +71,10 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="grid items-start gap-4 lg:gap-6 split:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="min-w-0">
-          <SettingsTabs tabs={tabs} />
-        </div>
-        {business.isSuccess && typedProfile && <InvoiceHeaderPreview values={typedProfile} />}
-      </div>
+      <SettingsTabs
+        tabs={tabs}
+        aside={business.isSuccess && typedProfile && <InvoiceHeaderPreview values={typedProfile} />}
+      />
     </>
   );
 }

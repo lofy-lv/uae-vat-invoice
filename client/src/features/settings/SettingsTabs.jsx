@@ -3,9 +3,10 @@ import { useId, useRef, useState } from 'react';
 /**
  * Settings sections as a row of pill tabs above the panel. Each tab is
  * { key, label, content }. Every panel stays mounted, so edits that are not saved yet
- * survive a look at another tab.
+ * survive a look at another tab. `aside` sits beside the panel on wide screens, below the
+ * tab row so both cards start at the same height.
  */
-export default function SettingsTabs({ tabs }) {
+export default function SettingsTabs({ tabs, aside }) {
   const id = useId();
   const [active, setActive] = useState(tabs[0].key);
   const buttons = useRef({});
@@ -54,18 +55,23 @@ export default function SettingsTabs({ tabs }) {
           );
         })}
       </div>
-      {tabs.map(({ key, content }) => (
-        <div
-          key={key}
-          role="tabpanel"
-          id={`${id}-panel-${key}`}
-          aria-labelledby={`${id}-tab-${key}`}
-          hidden={key !== active}
-          className="min-w-0 rounded-lg border bg-surface p-4 shadow-card md:p-6"
-        >
-          {content}
+      <div className="grid items-start gap-4 lg:gap-6 split:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          {tabs.map(({ key, content }) => (
+            <div
+              key={key}
+              role="tabpanel"
+              id={`${id}-panel-${key}`}
+              aria-labelledby={`${id}-tab-${key}`}
+              hidden={key !== active}
+              className="rounded-lg border bg-surface p-4 shadow-card md:p-6"
+            >
+              {content}
+            </div>
+          ))}
         </div>
-      ))}
+        {aside}
+      </div>
     </div>
   );
 }
