@@ -1,9 +1,10 @@
 import { api } from './client.js';
 
 /** Returns { items, page, limit, total }. Empty search is left out of the query string. */
-export const fetchCustomers = async ({ search, archived, page }) => {
+export const fetchCustomers = async ({ search, archived, page, limit }) => {
   const params = { page, archived };
   if (search) params.search = search;
+  if (limit) params.limit = limit;
   const { data } = await api.get('/customers', { params });
   return data.data;
 };
