@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { fetchCustomers, setCustomerArchived } from '../api/customers.js';
 import { getErrorMessage } from '../api/client.js';
 import { customerKeys } from '../api/queryKeys.js';
-import { useDebounce } from '../hooks/useDebounce.js';
 import PageHeader from '../components/layout/PageHeader.jsx';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
@@ -20,14 +20,38 @@ import CustomerTable from '../features/customers/CustomerTable.jsx';
 
 export default function CustomersPage() {
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState('');
+  const [urlParams, setUrlParams] = useSearchParams();
+  // The search lives in the URL, so the dashboard can link to a customer and back keeps it.
+  const search = urlParams.get('search')?.trim() ?? '';
+  const [text, setText] = useState(search);
+  const [shownSearch, setShownSearch] = useState(search);
+  const timer = useRef(null);
   const [showArchived, setShowArchived] = useState(false);
   const [page, setPage] = useState(1);
   // null: panel closed; { customer: null }: adding; { customer }: editing.
   const [panel, setPanel] = useState(null);
 
-  const debouncedSearch = useDebounce(search.trim(), 300);
-  const params = { search: debouncedSearch, archived: showArchived, page };
+  // A link to this page with another search (or none) replaces what was typed.
+  if (search !== shownSearch) {
+    setShownSearch(search);
+    setText(search);
+    setPage(1);
+  }
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const onType = (value) => {
+    setText(value);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const next = value.trim();
+      setShownSearch(next);
+      setPage(1);
+      setUrlParams(next ? { search: next } : {}, { replace: true });
+    }, 300);
+  };
+
+  const params = { search, archived: showArchived, page };
   const customers = useQuery({
     queryKey: customerKeys.list(params),
     queryFn: () => fetchCustomers(params),
@@ -60,7 +84,7 @@ export default function CustomersPage() {
   };
 
   const data = customers.data;
-  const hasFilter = Boolean(debouncedSearch);
+  const hasFilter = Boolean(search);
   const addButton = (
     <Button onClick={() => setPanel({ customer: null })}>
       <Plus aria-hidden="true" className="size-4" />
@@ -79,14 +103,11 @@ export default function CustomersPage() {
       <div className="space-y-4 lg:space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 lg:rounded-lg lg:border lg:bg-surface lg:p-4 lg:shadow-card">
           <SearchInput
-            aria-label="Search customers by name or TRN"
-            placeholder="Search customers or TRN"
+            aria-label="Search customers by name, TRN, email or phone"
+            placeholder="Search name, TRN, email or phone"
             className="w-full sm:w-80"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
+            value={text}
+            onChange={(event) => onType(event.target.value)}
           />
           <Switch
             label="Show archived"
@@ -113,7 +134,7 @@ export default function CustomersPage() {
             title={hasFilter ? 'No customers match your search' : 'No customers yet'}
             description={
               hasFilter
-                ? 'Try part of the name, or the full 15-digit TRN.'
+                ? 'Try part of the name, TRN, email or phone number.'
                 : 'Add the businesses you invoice, so you never retype their details.'
             }
             action={!hasFilter && addButton}

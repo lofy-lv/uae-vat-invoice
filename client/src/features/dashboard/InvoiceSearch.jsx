@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ArrowRight } from 'lucide-react';
 import { formatAED } from '@uae-vat-invoice/shared';
+import { formatTrn } from '../../lib/format.js';
 import { fetchCustomers } from '../../api/customers.js';
 import { fetchInvoices } from '../../api/invoices.js';
 import { customerKeys, invoiceKeys } from '../../api/queryKeys.js';
@@ -32,9 +33,9 @@ function Group({ label, children }) {
 }
 
 /**
- * Dashboard search. Typing suggests matching invoices (opens the invoice) and customers (opens
- * their invoices). Enter without a highlighted suggestion opens the invoice list filtered by
- * the text.
+ * Dashboard search. Typing suggests matching customers (opens them on the Customers page, found by
+ * name, TRN, email or phone) and invoices (opens the invoice). Enter without a highlighted
+ * suggestion opens the invoice list filtered by the text.
  */
 export default function InvoiceSearch() {
   const navigate = useNavigate();
@@ -62,15 +63,15 @@ export default function InvoiceSearch() {
   });
 
   const options = [
+    ...(customers.data?.items ?? []).map((customer) => ({
+      id: `customer-${customer._id}`,
+      to: `/customers?${new URLSearchParams({ search: customer.name })}`,
+      customer,
+    })),
     ...(invoices.data?.items ?? []).map((invoice) => ({
       id: `invoice-${invoice._id}`,
       to: `/invoices/${invoice._id}`,
       invoice,
-    })),
-    ...(customers.data?.items ?? []).map((customer) => ({
-      id: `customer-${customer._id}`,
-      to: invoiceListUrl(customer.name),
-      customer,
     })),
     { id: 'all', to: invoiceListUrl(text.trim()) },
   ];
@@ -166,6 +167,27 @@ export default function InvoiceSearch() {
             </li>
           )}
 
+          {customerOptions.length > 0 && (
+            <Group label="Customers">
+              {customerOptions.map((option) => (
+                <li key={option.id} {...optionProps(option)}>
+                  <Avatar name={option.customer.name} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-label-lg">{option.customer.name}</span>
+                    <span className="block truncate text-body-sm text-muted">
+                      {[
+                        option.customer.trn && `TRN ${formatTrn(option.customer.trn)}`,
+                        option.customer.email,
+                        option.customer.phone,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || 'Customer'}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </Group>
+          )}
           {invoiceOptions.length > 0 && (
             <Group label="Invoices">
               {invoiceOptions.map((option) => {
@@ -191,20 +213,6 @@ export default function InvoiceSearch() {
                   </li>
                 );
               })}
-            </Group>
-          )}
-
-          {customerOptions.length > 0 && (
-            <Group label="Customers">
-              {customerOptions.map((option) => (
-                <li key={option.id} {...optionProps(option)}>
-                  <Avatar name={option.customer.name} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-label-lg">{option.customer.name}</span>
-                    <span className="block text-body-sm text-muted">See their invoices</span>
-                  </span>
-                </li>
-              ))}
             </Group>
           )}
 

@@ -112,6 +112,39 @@ describe('GET /api/customers', () => {
     expect(res.body.data.items.map((c) => c.name)).toEqual(['Registered']);
   });
 
+  it('finds customers by part of a TRN, email or phone number', async () => {
+    await seed([
+      {
+        name: 'Registered',
+        isVatRegistered: true,
+        trn: '100234567800003',
+        email: 'accounts@registered.ae',
+      },
+      { name: 'Mobile', phone: '+971501565004' },
+      { name: 'Other', email: 'hello@other.ae', phone: '+97143334444' },
+    ]);
+    const names = async (search) =>
+      (await agent.get('/api/customers').query({ search })).body.data.items.map((c) => c.name);
+
+    expect(await names('2345-678')).toEqual(['Registered']);
+    expect(await names('ACCOUNTS@')).toEqual(['Registered']);
+    expect(await names('registered.ae')).toEqual(['Registered']);
+    expect(await names('+971 50 156 5004')).toEqual(['Mobile']);
+    expect(await names('050 156 5004')).toEqual(['Mobile']);
+    expect(await names('00971 4 333')).toEqual(['Other']);
+    expect(await names('12')).toEqual([]);
+  });
+
+  it('does not treat words that contain digits as a TRN or phone search', async () => {
+    await seed([
+      { name: '7 Seas Trading' },
+      { name: 'Number', isVatRegistered: true, trn: '100777000000003' },
+    ]);
+
+    const res = await agent.get('/api/customers').query({ search: '7 Seas' });
+    expect(res.body.data.items.map((c) => c.name)).toEqual(['7 Seas Trading']);
+  });
+
   it('paginates', async () => {
     await seed(
       Array.from({ length: 25 }, (_, i) => ({ name: `Customer ${String(i).padStart(2, '0')}` })),

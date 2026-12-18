@@ -167,7 +167,7 @@ export default function CustomerPicker({
         aria-describedby={ariaDescribedBy}
         autoComplete="off"
         autoFocus={focusSearch}
-        placeholder="Search customers by name or TRN"
+        placeholder="Search by name, TRN, email or phone"
         value={text}
         onChange={(event) => {
           setText(event.target.value);

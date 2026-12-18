@@ -1,4 +1,4 @@
-import { OBJECT_ID_REGEX, TRN_REGEX } from '@uae-vat-invoice/shared';
+import { OBJECT_ID_REGEX } from '@uae-vat-invoice/shared';
 import { Customer, Invoice } from '../models/index.js';
 import { AppError } from '../middleware/errorHandler.js';
 
@@ -10,15 +10,28 @@ const findCustomerOr404 = async (id) => {
   return customer;
 };
 
+const NUMBER_LIKE = /^[\d\s()+-]+$/;
+const MIN_DIGITS = 3;
+
 const buildFilter = ({ search, archived }) => {
   const filter = archived ? {} : { isArchived: false };
-  if (search) {
-    const digits = search.replace(/[\s-]/g, '');
-    // A full TRN is matched exactly; anything else searches the name. The text is escaped so
-    // characters like "(" or ".*" are matched literally and cannot build a slow regex.
-    if (TRN_REGEX.test(digits)) filter.trn = digits;
-    else filter.name = { $regex: escapeRegex(search), $options: 'i' };
+  if (!search) return filter;
+
+  // The text is escaped so characters like "(" or ".*" match literally and cannot build a slow
+  // regex. Emails are stored in lower case, but "i" also covers names.
+  const text = { $regex: escapeRegex(search), $options: 'i' };
+  const or = [{ name: text }, { email: text }];
+
+  // TRNs and phones are stored as bare digits ("+971…" for phones), so a number typed with
+  // spaces or dashes is reduced to its digits. Dropping leading zeros lets a local "050…" or
+  // an international "00971…" find "+97150…".
+  if (NUMBER_LIKE.test(search)) {
+    const digits = search.replace(/\D/g, '');
+    const national = digits.replace(/^0+/, '');
+    if (digits.length >= MIN_DIGITS) or.push({ trn: { $regex: digits } });
+    if (national.length >= MIN_DIGITS) or.push({ phone: { $regex: national } });
   }
+  filter.$or = or;
   return filter;
 };
 
