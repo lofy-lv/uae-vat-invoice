@@ -2,42 +2,122 @@ import { Invoice } from '../models/index.js';
 import { findListItems } from './invoiceService.js';
 
 const RECENT_LIMIT = 5;
+const TREND_MONTHS = 6;
+const TOP_CUSTOMERS = 5;
+const VAT_CATEGORIES = ['SR', 'ZR', 'EX', 'RC'];
 
-/** Issue dates are stored at UTC midnight, so the month's bounds are UTC midnights too. */
-function monthRange(month) {
-  const start = new Date(`${month}-01T00:00:00Z`);
-  const end = new Date(start);
-  end.setUTCMonth(end.getUTCMonth() + 1);
-  return { $gte: start, $lt: end };
+const monthStart = (month) => new Date(`${month}-01T00:00:00Z`);
+
+function addMonths(month, count) {
+  const date = monthStart(month);
+  date.setUTCMonth(date.getUTCMonth() + count);
+  return date.toISOString().slice(0, 7);
 }
 
+/** Issue dates are stored at UTC midnight, so the month's bounds are UTC midnights too. */
+const monthRange = (first, last = first) => ({
+  $gte: monthStart(first),
+  $lt: monthStart(addMonths(last, 1)),
+});
+
 /**
- * Totals of the invoices issued in `month` ("YYYY-MM", by issue date). Drafts and void invoices
- * are not counted. The draft count and the latest invoices cover all months.
+ * Dashboard figures for `month` ("YYYY-MM", by issue date). Money totals, the trend, the VAT
+ * split and top customers count issued invoices only; drafts and void invoices are left out.
+ * The trend and top customers cover the six months ending with `month`. The draft count,
+ * status counts and the latest invoices cover all months.
  */
 export async function getMonthlySummary(month) {
-  const [[totals], draftCount, recentInvoices] = await Promise.all([
+  const firstMonth = addMonths(month, 1 - TREND_MONTHS);
+  const months = Array.from({ length: TREND_MONTHS }, (_, i) => addMonths(firstMonth, i));
+
+  const [[issued], statuses, recentInvoices] = await Promise.all([
     Invoice.aggregate([
-      { $match: { status: 'issued', issueDate: monthRange(month) } },
+      { $match: { status: 'issued', issueDate: monthRange(firstMonth, month) } },
       {
-        $group: {
-          _id: null,
-          issuedCount: { $sum: 1 },
-          totalBilledFils: { $sum: '$totals.grandTotalFils' },
-          vatChargedFils: { $sum: '$totals.vatFils' },
+        $facet: {
+          byMonth: [
+            {
+              $group: {
+                _id: { $dateToString: { date: '$issueDate', format: '%Y-%m' } },
+                issuedCount: { $sum: 1 },
+                taxableFils: { $sum: '$totals.taxableFils' },
+                vatFils: { $sum: '$totals.vatFils' },
+                totalBilledFils: { $sum: '$totals.grandTotalFils' },
+              },
+            },
+          ],
+          topCustomers: [
+            { $sort: { issueDate: -1, _id: -1 } },
+            {
+              $group: {
+                _id: '$customerId',
+                name: { $first: '$customer.name' },
+                billedFils: { $sum: '$totals.grandTotalFils' },
+                invoiceCount: { $sum: 1 },
+                lastIssueDate: { $first: '$issueDate' },
+              },
+            },
+            { $sort: { billedFils: -1, lastIssueDate: -1 } },
+            { $limit: TOP_CUSTOMERS },
+          ],
+          vatByCategory: [
+            { $match: { issueDate: monthRange(month) } },
+            { $unwind: '$vatBreakdown' },
+            {
+              $group: {
+                _id: { $cond: ['$reverseCharge', 'RC', '$vatBreakdown.rateCode'] },
+                taxableFils: { $sum: '$vatBreakdown.taxableFils' },
+                vatFils: { $sum: '$vatBreakdown.vatFils' },
+              },
+            },
+          ],
         },
       },
     ]),
-    Invoice.countDocuments({ status: 'draft' }),
+    Invoice.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
     findListItems({}, { limit: RECENT_LIMIT }),
   ]);
 
+  const byMonth = new Map(issued.byMonth.map(({ _id, ...totals }) => [_id, totals]));
+  const trend = months.map((m) => ({
+    month: m,
+    issuedCount: 0,
+    taxableFils: 0,
+    vatFils: 0,
+    totalBilledFils: 0,
+    ...byMonth.get(m),
+  }));
+  const current = trend.at(-1);
+  const previous = trend.at(-2);
+
+  const statusCounts = { draft: 0, issued: 0, void: 0 };
+  for (const { _id, count } of statuses) statusCounts[_id] = count;
+
+  const byCategory = new Map(issued.vatByCategory.map(({ _id, ...totals }) => [_id, totals]));
+
   return {
     month,
-    issuedCount: totals?.issuedCount ?? 0,
-    totalBilledFils: totals?.totalBilledFils ?? 0,
-    vatChargedFils: totals?.vatChargedFils ?? 0,
-    draftCount,
+    issuedCount: current.issuedCount,
+    totalBilledFils: current.totalBilledFils,
+    vatChargedFils: current.vatFils,
+    draftCount: statusCounts.draft,
+    previous: {
+      month: previous.month,
+      issuedCount: previous.issuedCount,
+      totalBilledFils: previous.totalBilledFils,
+      vatChargedFils: previous.vatFils,
+    },
+    trend,
+    statusCounts,
+    vatByCategory: VAT_CATEGORIES.map((category) => ({
+      category,
+      taxableFils: byCategory.get(category)?.taxableFils ?? 0,
+      vatFils: byCategory.get(category)?.vatFils ?? 0,
+    })),
+    topCustomers: issued.topCustomers.map(({ _id, ...customer }) => ({
+      customerId: String(_id),
+      ...customer,
+    })),
     recentInvoices,
   };
 }

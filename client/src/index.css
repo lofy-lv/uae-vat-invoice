@@ -49,6 +49,16 @@
 
   --card-shadow: 0 4px 16px rgb(15 23 42 / 0.06);
   --paper-shadow: 0 8px 28px rgb(15 23 42 / 0.08);
+
+  /* Chart marks, checked for colour-blind separation as sets in both themes. */
+  --chart-1: #4f46e5;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-issued: #10b981;
+  --chart-draft: #4f46e5;
+  --chart-void: #ef4444;
+  --chart-grid: #e6e8f0;
 }
 
 .dark {
@@ -91,6 +101,13 @@
   /* Not "none": Tailwind joins shadows into one list, where "none" is invalid. */
   --card-shadow: 0 0 #0000;
   --paper-shadow: 0 0 #0000;
+
+  --chart-1: #818cf8;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-draft: #818cf8;
+  --chart-grid: #232b4a;
 }
 
 @theme inline {
@@ -129,6 +146,15 @@
   --color-orange: var(--orange);
   --color-orange-soft: var(--orange-soft);
   --color-on-orange-soft: var(--on-orange-soft);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-issued: var(--chart-issued);
+  --color-chart-draft: var(--chart-draft);
+  --color-chart-void: var(--chart-void);
+  --color-chart-grid: var(--chart-grid);
 
   --color-sidebar: var(--sidebar);
   --color-sidebar-pill: var(--sidebar-pill);
