@@ -21,15 +21,26 @@ const requireSecret = () => {
   return env.jwtSecret;
 };
 
-export const signSessionToken = (userId) =>
-  jwt.sign({ sub: String(userId) }, requireSecret(), {
+// The key includes the user's password hash, so changing the password invalidates every
+// token signed before it without storing a session list or a token version.
+const signingKey = (user) => `${requireSecret()}.${user.passwordHash}`;
+
+export const signSessionToken = (user) =>
+  jwt.sign({ sub: String(user._id) }, signingKey(user), {
     algorithm: JWT_ALGORITHM,
     expiresIn: `${SESSION_DAYS}d`,
   });
 
-export const verifySessionToken = (token) => {
+/** The user id a token claims, before its signature is checked. */
+export const sessionTokenSubject = (token) => {
+  const sub = jwt.decode(token)?.sub;
+  return typeof sub === 'string' ? sub : null;
+};
+
+/** `user` must be loaded with its passwordHash. */
+export const verifySessionToken = (token, user) => {
   try {
-    return jwt.verify(token, requireSecret(), { algorithms: [JWT_ALGORITHM] });
+    return jwt.verify(token, signingKey(user), { algorithms: [JWT_ALGORITHM] });
   } catch {
     return null;
   }
@@ -42,8 +53,8 @@ const baseCookieOptions = () => ({
   path: '/',
 });
 
-export const setSessionCookie = (res, userId) => {
-  res.cookie(SESSION_COOKIE, signSessionToken(userId), {
+export const setSessionCookie = (res, user) => {
+  res.cookie(SESSION_COOKIE, signSessionToken(user), {
     ...baseCookieOptions(),
     maxAge: SESSION_MS,
   });

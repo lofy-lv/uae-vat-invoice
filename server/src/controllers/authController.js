@@ -19,7 +19,7 @@ export const login = async (req, res) => {
   user.lastLoginAt = new Date();
   await user.save();
 
-  setSessionCookie(res, user._id);
+  setSessionCookie(res, user);
   res.json({ data: user });
 };
 
@@ -45,5 +45,7 @@ export const changePassword = async (req, res) => {
 
   user.passwordHash = await hashPassword(newPassword);
   await user.save();
+  // Every older session is now invalid (see signingKey), so this one gets a fresh cookie.
+  setSessionCookie(res, user);
   res.status(204).end();
 };

@@ -1,7 +1,12 @@
 import request from 'supertest';
 import app from '../src/app.js';
 import { Invoice } from '../src/models/index.js';
-import { getPrintParties } from '../src/services/invoiceService.js';
+import {
+  deleteDraft,
+  findInvoiceOr404,
+  getPrintParties,
+  saveDraft,
+} from '../src/services/invoiceService.js';
 import {
   createInvoicePdf,
   REVERSE_CHARGE_STATEMENT,
@@ -271,5 +276,38 @@ describe('POST /api/invoices/:id/duplicate', () => {
 
   it('returns 404 for an unknown invoice', async () => {
     expect((await agent.post('/api/invoices/675a1c2e9f1b2a0012ab34cd/duplicate')).status).toBe(404);
+  });
+});
+
+describe('a draft issued while another request is editing or deleting it', () => {
+  it('rejects the stale edit and keeps the issued invoice unchanged', async () => {
+    const draft = await createDraft();
+    const stale = await findInvoiceOr404(draft._id);
+    await agent.post(`/api/invoices/${draft._id}/issue`).expect(200);
+
+    const edit = {
+      customerId,
+      issueDate: TODAY,
+      supplyDate: TODAY,
+      notes: 'changed',
+      lineItems: stale.lineItems.map((line) => line.toObject()),
+    };
+    await expect(saveDraft(edit, { existing: stale })).rejects.toMatchObject({
+      name: 'VersionError',
+    });
+
+    const stored = await Invoice.findById(draft._id);
+    expect(stored.status).toBe('issued');
+    expect(stored.notes).toBeUndefined();
+    expect(stored.totals.grandTotalFils).toBe(102499);
+  });
+
+  it('rejects the stale delete with 409 and keeps the number', async () => {
+    const draft = await createDraft();
+    const stale = await findInvoiceOr404(draft._id);
+    await agent.post(`/api/invoices/${draft._id}/issue`).expect(200);
+
+    await expect(deleteDraft(stale)).rejects.toMatchObject({ status: 409, code: 'INVALID_STATE' });
+    expect(await Invoice.findById(draft._id)).toMatchObject({ invoiceNumber: `INV-${YEAR}-0001` });
   });
 });

@@ -3,6 +3,7 @@ import express from 'express';
 import pinoHttp from 'pino-http';
 import request from 'supertest';
 import app, { httpLoggerOptions } from '../src/app.js';
+import { errorHandler } from '../src/middleware/errorHandler.js';
 
 describe('app skeleton', () => {
   it('GET /api/health returns ok', async () => {
@@ -39,6 +40,21 @@ describe('app skeleton', () => {
 
     expect(res.status).toBe(413);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+});
+
+describe('error handler', () => {
+  it('turns a lost optimistic-concurrency race into 409 INVALID_STATE', async () => {
+    const mini = express();
+    mini.get('/race', () => {
+      // The same name Mongoose gives a save that matched no document at the loaded version.
+      throw Object.assign(new Error('No matching document found'), { name: 'VersionError' });
+    });
+    mini.use(errorHandler);
+
+    const res = await request(mini).get('/race');
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('INVALID_STATE');
   });
 });
 

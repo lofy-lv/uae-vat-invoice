@@ -169,6 +169,21 @@ describe('PATCH /api/auth/password', () => {
     expect((await login(request(app), { email: EMAIL, password: NEW_PASSWORD })).status).toBe(200);
   });
 
+  it('ends every other session but keeps the one that changed it', async () => {
+    const changer = request.agent(app);
+    const otherDevice = request.agent(app);
+    await login(changer);
+    await login(otherDevice);
+
+    await changer
+      .patch('/api/auth/password')
+      .send({ currentPassword: PASSWORD, newPassword: NEW_PASSWORD })
+      .expect(204);
+
+    expect((await otherDevice.get('/api/auth/me')).status).toBe(401);
+    expect((await changer.get('/api/auth/me')).status).toBe(200);
+  });
+
   it('returns 400 when the current password is wrong', async () => {
     const agent = request.agent(app);
     await login(agent);

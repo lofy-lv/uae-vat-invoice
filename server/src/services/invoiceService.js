@@ -100,7 +100,9 @@ export async function saveDraft(input, { existing = null, userId } = {}) {
 
 export async function deleteDraft(invoice) {
   assertDraft(invoice, 'deleted');
-  await invoice.deleteOne();
+  // The status is checked again in the delete itself, in case the draft was issued meanwhile.
+  const { deletedCount } = await Invoice.deleteOne({ _id: invoice._id, status: 'draft' });
+  if (deletedCount === 0) throw invalidState('This invoice is no longer a draft. Reload it.');
 }
 
 const supplierSnapshot = (profile) => ({

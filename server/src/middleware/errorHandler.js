@@ -37,6 +37,15 @@ export const errorHandler = (err, req, res, _next) => {
     return sendError(res, 400, 'VALIDATION_ERROR', 'Some fields are invalid', details);
   }
 
+  if (err.name === 'VersionError') {
+    return sendError(
+      res,
+      409,
+      'INVALID_STATE',
+      'This invoice was changed by another request. Reload it and try again.',
+    );
+  }
+
   req.log?.error({ err }, 'Unhandled error');
   const details = env.isProduction ? null : { stack: err.stack };
   return sendError(res, 500, 'INTERNAL_ERROR', 'Something went wrong', details);

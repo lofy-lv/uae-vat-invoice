@@ -129,6 +129,9 @@ const invoiceSchema = new Schema(
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   },
   {
+    // Every save checks the version it loaded, so a draft edit that races an issue fails
+    // instead of overwriting the issued invoice.
+    optimisticConcurrency: true,
     toJSON: {
       versionKey: false,
       transform: (_doc, ret) => {
