@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Building2, SlidersHorizontal, UserCog } from 'lucide-react';
 import { useBusinessProfile } from '../hooks/useBusinessProfile.js';
 import PageHeader from '../components/layout/PageHeader.jsx';
 import { ErrorState, LoadingState } from '../components/ui/States.jsx';
@@ -33,7 +32,6 @@ export default function SettingsPage() {
     {
       key: 'business',
       label: 'Business profile',
-      icon: Building2,
       content: (
         <SettingsSection
           title="Business profile"
@@ -48,7 +46,6 @@ export default function SettingsPage() {
     {
       key: 'invoices',
       label: 'Invoice settings',
-      icon: SlidersHorizontal,
       content: (
         <SettingsSection
           title="Invoice settings"
@@ -63,7 +60,6 @@ export default function SettingsPage() {
     {
       key: 'account',
       label: 'Account',
-      icon: UserCog,
       content: (
         <SettingsSection title="Account" description="Change the password you log in with.">
           <ChangePasswordForm />
