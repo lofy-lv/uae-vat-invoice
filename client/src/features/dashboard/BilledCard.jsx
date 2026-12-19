@@ -12,7 +12,7 @@ export default function BilledCard({ totalBilledFils, issuedCount, draftCount })
     <div className="col-span-2 flex items-center justify-between gap-4 rounded-lg bg-linear-to-br from-primary to-gradient-end p-4 text-white shadow-hero lg:p-6 xl:col-span-1">
       <div className="min-w-0">
         <dt className="text-body-sm">Billed this month, incl. VAT</dt>
-        <dd className="mt-2 break-words text-[1.75rem] font-bold leading-9 tracking-tight tabular-nums xl:text-headline xl:font-bold split:text-[1.75rem] split:leading-9">
+        <dd className="mt-2 wrap-break-word text-[1.75rem] font-bold leading-9 tracking-tight tabular-nums xl:text-headline xl:font-bold split:text-[1.75rem] split:leading-9">
           {formatAED(totalBilledFils)}
         </dd>
         <dd className="mt-3 flex items-center gap-2 text-body-sm">

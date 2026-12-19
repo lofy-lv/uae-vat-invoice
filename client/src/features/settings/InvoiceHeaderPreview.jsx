@@ -12,7 +12,7 @@ export default function InvoiceHeaderPreview({ values }) {
         How your invoice header looks
       </h2>
       <p className="mt-0.5 text-body-sm text-muted">Updates as you type.</p>
-      <div className="mt-4 space-y-1 break-words rounded-md border bg-surface-raised p-4 text-body-sm">
+      <div className="mt-4 space-y-1 wrap-break-word rounded-md border bg-surface-raised p-4 text-body-sm">
         <div className="mb-3 flex items-center gap-2 border-b pb-3">
           <Logo />
           <span className="text-title-md">Tax Invoice</span>

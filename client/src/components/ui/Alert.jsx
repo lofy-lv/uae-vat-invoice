@@ -17,7 +17,7 @@ export default function Alert({ tone = 'info', className = '', children, ...prop
       {...props}
     >
       <Icon aria-hidden="true" className="mt-px size-4 shrink-0" />
-      <div className="min-w-0 break-words">{children}</div>
+      <div className="min-w-0 wrap-break-word">{children}</div>
     </div>
   );
 }

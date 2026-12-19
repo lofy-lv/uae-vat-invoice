@@ -42,7 +42,7 @@ export default function InvoiceActivity({ invoice }) {
             </span>
             <div className="min-w-0">
               <p className="text-label-lg">{title}</p>
-              <p className="break-words text-body-sm text-muted">
+              <p className="wrap-break-word text-body-sm text-muted">
                 {formatDateTime(at)}
                 {detail && ` · ${detail}`}
               </p>

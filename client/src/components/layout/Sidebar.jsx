@@ -2,7 +2,7 @@ import { NavLink } from 'react-router';
 import { LogOut } from 'lucide-react';
 import { useAuth, useLogout } from '../../hooks/useAuth.js';
 import { businessDisplayName, useBusinessProfile } from '../../hooks/useBusinessProfile.js';
-import Logo from './Logo.jsx';
+import Logo, { APP_NAME } from './Logo.jsx';
 import { navLinks } from './navLinks.js';
 
 const pill =
@@ -18,7 +18,7 @@ export default function Sidebar() {
     <div className="flex h-full flex-col gap-8 overflow-y-auto p-6">
       <div className="flex items-center gap-2 px-1">
         <Logo />
-        <span className="text-title-md text-white">VAT Invoice</span>
+        <span className="text-title-md font-bold text-white">{APP_NAME}</span>
       </div>
       <nav aria-label="Main">
         <ul className="space-y-1">

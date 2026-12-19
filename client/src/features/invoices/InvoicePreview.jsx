@@ -53,7 +53,7 @@ function Party({ title, party }) {
         </p>
       ))}
       {party.trn && <p className="font-semibold">TRN: {party.trn}</p>}
-      {contact && <p className="break-words text-muted">{contact}</p>}
+      {contact && <p className="wrap-break-word text-muted">{contact}</p>}
     </div>
   );
 }
@@ -97,7 +97,7 @@ function LineItems({ lines }) {
         {lines.map((line, index) => (
           <li key={index} className="flex justify-between gap-4 py-3">
             <div className="min-w-0 text-body-sm">
-              <p className="break-words">{line.description}</p>
+              <p className="wrap-break-word">{line.description}</p>
               <p className="text-xs text-muted">
                 {line.quantity} × {formatAmount(line.unitPriceFils)}
                 {line.discountFils > 0 && ` · Discount ${formatAmount(line.discountFils)}`}
@@ -247,13 +247,13 @@ export default function InvoicePreview({ invoice, supplier, customer }) {
             {invoice.notes && (
               <div className="min-w-0">
                 <SectionLabel>Notes</SectionLabel>
-                <p className="mt-1 whitespace-pre-line break-words">{invoice.notes}</p>
+                <p className="mt-1 whitespace-pre-line wrap-break-word">{invoice.notes}</p>
               </div>
             )}
             {hasBank && (
               <div className="min-w-0">
                 <SectionLabel>Bank details</SectionLabel>
-                <div className="mt-1 space-y-0.5 break-words">
+                <div className="mt-1 space-y-0.5 wrap-break-word">
                   {bank.map((line) => (
                     <p key={line}>{line}</p>
                   ))}

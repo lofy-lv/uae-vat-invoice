@@ -18,7 +18,7 @@ export default function StatCard({ label, value, hint, icon: Icon, tone = 'prima
           <Icon className="size-4 lg:size-5" />
         </span>
       </dt>
-      <dd className="mt-2 break-words text-title-lg font-bold tabular-nums lg:-mt-5 lg:pr-14 lg:text-headline lg:font-bold split:text-[1.75rem] split:leading-9">
+      <dd className="mt-2 wrap-break-word text-title-lg font-bold tabular-nums lg:-mt-5 lg:pr-14 lg:text-headline lg:font-bold split:text-[1.75rem] split:leading-9">
         {value}
       </dd>
       <dd className="mt-auto pt-2 text-body-sm text-muted lg:pt-3">{hint}</dd>

@@ -1,7 +1,7 @@
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { Check } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth.js';
-import Logo from '../components/layout/Logo.jsx';
+import Logo, { APP_NAME } from '../components/layout/Logo.jsx';
 import Card from '../components/ui/Card.jsx';
 import { FullPageSpinner } from '../components/ui/Spinner.jsx';
 import LoginForm from '../features/auth/LoginForm.jsx';
@@ -22,8 +22,8 @@ export default function LoginPage() {
     <div className="flex min-h-screen flex-col lg:flex-row">
       <div className="flex flex-col items-center gap-4 bg-linear-to-br from-primary to-gradient-end px-6 pt-6 pb-12 text-center text-white lg:w-[45%] lg:items-stretch lg:justify-between lg:gap-6 lg:p-12 lg:text-left">
         <div className="order-1 flex items-center gap-2">
-          <Logo className="border border-white/25 bg-black/10" />
-          <span className="text-title-md lg:text-title-lg">VAT Invoice</span>
+          <Logo variant="light" />
+          <span className="text-title-md font-bold lg:text-title-lg">{APP_NAME}</span>
         </div>
         <div className="order-3 lg:order-2">
           <p className="max-w-80 text-headline text-balance lg:max-w-sm lg:text-display">
@@ -50,7 +50,7 @@ export default function LoginPage() {
       </div>
 
       <main className="-mt-6 flex flex-1 flex-col items-center gap-6 px-4 pb-8 lg:mt-0 lg:justify-center lg:py-4">
-        <Card className="w-full max-w-[27.5rem] p-6 lg:p-8">
+        <Card className="w-full max-w-110 p-6 lg:p-8">
           <h1 tabIndex={-1} className="text-headline outline-none">
             Sign in
           </h1>
@@ -59,7 +59,7 @@ export default function LoginPage() {
           </p>
           <LoginForm onSuccess={() => navigate(from, { replace: true })} />
         </Card>
-        <ul className="w-full max-w-[27.5rem] space-y-2 px-2 lg:hidden">
+        <ul className="w-full max-w-110 space-y-2 px-2 lg:hidden">
           {POINTS.map((point) => (
             <li key={point} className="flex items-center gap-2 text-body-sm text-on-neutral-soft">
               <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-success-soft text-on-success-soft">
