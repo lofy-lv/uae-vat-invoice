@@ -23,6 +23,15 @@ function axisTicks(maxFils) {
 
 const invoiceWord = (count) => (count === 1 ? 'invoice' : 'invoices');
 
+// A tooltip shows on hover and on keyboard focus; pointing at one month drops the focus from
+// another so their two tooltips never overlap.
+const hideFocusedTooltip = (event) => {
+  const focused = document.activeElement;
+  if (focused !== event.currentTarget && event.currentTarget.parentElement.contains(focused)) {
+    focused.blur();
+  }
+};
+
 /** Amount billed per month (issued invoices, incl. VAT) for the months in `trend`. */
 export default function BillingTrend({ trend }) {
   const ticks = axisTicks(Math.max(...trend.map((m) => m.totalBilledFils)));
@@ -84,6 +93,7 @@ export default function BillingTrend({ trend }) {
                       key={month.month}
                       tabIndex={0}
                       role="img"
+                      onMouseEnter={hideFocusedTooltip}
                       aria-label={`${formatMonth(month.month)}: ${formatAED(month.totalBilledFils)} billed, ${month.issuedCount} ${invoiceWord(month.issuedCount)}`}
                       className="group relative flex flex-1 flex-col items-center justify-end rounded-sm px-2 outline-none focus-visible:ring-2 focus-visible:ring-primary sm:px-4"
                     >

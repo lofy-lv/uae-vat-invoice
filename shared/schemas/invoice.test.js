@@ -292,6 +292,16 @@ describe('voidInvoiceSchema', () => {
     },
   );
 
+  it.each([[{}], [{ reason: '' }], [{ reason: '   ' }]])('asks for a reason for %j', (body) => {
+    const { error } = voidInvoiceSchema.safeParse(body);
+    expect(error.issues.map((issue) => issue.message)).toEqual(['Give a reason for voiding']);
+  });
+
+  it('asks for more characters when the reason is too short', () => {
+    const { error } = voidInvoiceSchema.safeParse({ reason: 'abc' });
+    expect(error.issues[0].message).toBe('Reason must be at least 5 characters');
+  });
+
   it('rejects unknown keys and operators', () => {
     expect(voidInvoiceSchema.safeParse({ reason: 'Duplicate', status: 'draft' }).success).toBe(
       false,

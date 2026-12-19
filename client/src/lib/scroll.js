@@ -7,8 +7,23 @@ const USER_INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
  */
 export const entryKey = (location) => `${location.key}:${location.pathname}`;
 
-/** What to do with the scroll position when the router moves `from` one location `to` another. */
-export function scrollActionFor(navigationType, from, to) {
+/** How the browser loaded this document: "navigate", "reload" or "back_forward". */
+export function pageLoadType() {
+  try {
+    return performance.getEntriesByType('navigation')[0]?.type ?? 'navigate';
+  } catch {
+    return 'navigate';
+  }
+}
+
+/**
+ * What to do with the scroll position when the router moves `from` one location `to` another.
+ * `loadType` only matters for the first location of a page load (`from` is null).
+ */
+export function scrollActionFor(navigationType, from, to, loadType = 'navigate') {
+  // Every page load's first entry has the key "default", so a typed URL or a bookmark would
+  // otherwise pick up the position saved by an older visit to the same path.
+  if (!from && loadType === 'navigate') return 'top';
   if (navigationType === 'POP') return 'restore';
   // Filters, search and paging replace the query string of the page they are on.
   if (navigationType === 'REPLACE' && from?.pathname === to.pathname) return 'keep';

@@ -33,6 +33,13 @@ const FIELDS = [
   'notes',
 ];
 
+const staleMessage = (outcome) =>
+  `This invoice was issued or changed in another tab or window, so ${outcome}. Showing its latest version.`;
+
+/** A 409 on saving or deleting a saved draft means it is no longer a draft (issued meanwhile). */
+const isStaleDraftError = (error) =>
+  error?.response?.status === 409 && error.response.data?.error?.code === 'INVALID_STATE';
+
 function FormCard({ title, children }) {
   return (
     <Card className="p-4 md:p-6">
@@ -78,6 +85,13 @@ export default function InvoiceForm({ invoice = null, defaultValues, profileComp
   const issue = useMutation({ mutationFn: issueInvoice });
   const remove = useMutation({ mutationFn: deleteInvoice });
 
+  // Reloading the invoice makes the edit page move to its detail page, which shows its real state.
+  const showLatestVersion = (outcome) => {
+    toast.error(staleMessage(outcome));
+    queryClient.invalidateQueries({ queryKey: invoiceKeys.detail(invoice._id) });
+    queryClient.invalidateQueries({ queryKey: invoiceKeys.all, exact: false });
+  };
+
   const remember = (saved) => {
     queryClient.setQueryData(invoiceKeys.detail(saved._id), saved);
     queryClient.invalidateQueries({ queryKey: invoiceKeys.all, exact: false });
@@ -97,7 +111,8 @@ export default function InvoiceForm({ invoice = null, defaultValues, profileComp
         try {
           saved = await save.mutateAsync(values);
         } catch (error) {
-          if (!applyServerErrors(error, setError, FIELDS)) toast.error(getErrorMessage(error));
+          if (invoice && isStaleDraftError(error)) showLatestVersion('your changes were not saved');
+          else if (!applyServerErrors(error, setError, FIELDS)) toast.error(getErrorMessage(error));
           return;
         }
         remember(saved);
@@ -132,7 +147,8 @@ export default function InvoiceForm({ invoice = null, defaultValues, profileComp
       },
       onError: (error) => {
         setConfirmDelete(false);
-        toast.error(getErrorMessage(error));
+        if (isStaleDraftError(error)) showLatestVersion('it was not deleted');
+        else toast.error(getErrorMessage(error));
       },
     });
 

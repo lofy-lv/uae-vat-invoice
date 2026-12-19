@@ -8,9 +8,15 @@ describe('scrollActionFor', () => {
     expect(scrollActionFor('REPLACE', at('/invoices/1/edit'), at('/invoices/1'))).toBe('top');
   });
 
-  it('restores on back, forward and the first load', () => {
+  it('restores on back, forward, and a reload or back/forward page load', () => {
     expect(scrollActionFor('POP', at('/invoices'), at('/'))).toBe('restore');
-    expect(scrollActionFor('POP', null, at('/'))).toBe('restore');
+    expect(scrollActionFor('POP', null, at('/'), 'reload')).toBe('restore');
+    expect(scrollActionFor('POP', null, at('/'), 'back_forward')).toBe('restore');
+  });
+
+  it('opens a freshly loaded page (typed URL, bookmark) at the top', () => {
+    expect(scrollActionFor('POP', null, at('/invoices', 'default'), 'navigate')).toBe('top');
+    expect(scrollActionFor('POP', null, at('/invoices', 'default'))).toBe('top');
   });
 
   it('keeps the position when only the query string is replaced', () => {

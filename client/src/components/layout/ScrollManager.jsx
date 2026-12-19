@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigationType } from 'react-router';
 import {
   entryKey,
   loadPositions,
+  pageLoadType,
   restoreScroll,
   scrollActionFor,
   storePositions,
@@ -24,7 +25,11 @@ export default function ScrollManager() {
     positions.current ??= loadPositions();
     const from = current.current;
     const key = entryKey(location);
-    const action = scrollActionFor(navigationType, from, location);
+    // StrictMode runs this twice for the first location; both runs count as the page load.
+    const isFirst = !from || from === location;
+    const action = isFirst
+      ? scrollActionFor(navigationType, null, location, pageLoadType())
+      : scrollActionFor(navigationType, from, location);
     current.current = location;
 
     if (from && from !== location && action !== 'keep') {
