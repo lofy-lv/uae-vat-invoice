@@ -32,6 +32,8 @@ const supplierSnapshotSchema = new Schema(
     phone: String,
     bankName: String,
     iban: String,
+    logoId: String,
+    logoSize: String,
   },
   { _id: false },
 );

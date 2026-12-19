@@ -1,3 +1,5 @@
+import { logoSizeOf } from '@uae-vat-invoice/shared';
+
 const text = (value) => value ?? '';
 
 export const pick = (object, fields) =>
@@ -24,4 +26,5 @@ export const toInvoiceSettingsValues = (profile = {}) => ({
   invoicePrefix: text(profile.invoicePrefix),
   paymentTerms: text(profile.paymentTerms),
   defaultNotes: text(profile.defaultNotes),
+  logoSize: logoSizeOf(profile.logoSize),
 });

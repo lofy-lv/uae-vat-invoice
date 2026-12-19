@@ -14,6 +14,15 @@ import {
 
 export const DEFAULT_INVOICE_PREFIX = 'INV';
 
+export const LOGO_SIZES = ['small', 'medium', 'large'];
+export const DEFAULT_LOGO_SIZE = 'medium';
+export const LOGO_TYPES = ['image/png', 'image/jpeg'];
+export const LOGO_MAX_BYTES = 300 * 1024;
+export const LOGO_MAX_PIXELS = 2000;
+
+/** The stored size, or the default for profiles and invoices saved before sizes existed. */
+export const logoSizeOf = (value) => (LOGO_SIZES.includes(value) ? value : DEFAULT_LOGO_SIZE);
+
 // Every field is optional so the owner can save a half-finished profile. Issuing an invoice
 // is what demands the Article 59 fields (see getMissingProfileFields).
 const businessDetailsShape = {
@@ -37,6 +46,7 @@ const invoiceSettingsShape = {
   ).transform((value) => value ?? DEFAULT_INVOICE_PREFIX),
   defaultNotes: optionalText(1000, 'Default notes'),
   paymentTerms: optionalText(200, 'Payment terms'),
+  logoSize: optional(z.enum(LOGO_SIZES, { error: 'Choose a small, medium or large logo' })),
 };
 
 /** The whole profile: the body of PUT /api/business, which replaces every field. */

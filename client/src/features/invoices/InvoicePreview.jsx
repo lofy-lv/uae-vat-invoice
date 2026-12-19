@@ -1,5 +1,6 @@
 import { formatAED, formatAmount, RATE_LABELS } from '@uae-vat-invoice/shared';
 import { formatDate } from '../../lib/format.js';
+import BusinessLogo from '../../components/layout/BusinessLogo.jsx';
 
 const WATERMARKS = { draft: 'DRAFT - NOT A TAX INVOICE', void: 'VOID' };
 const REVERSE_CHARGE_STATEMENT = 'VAT payable under the reverse charge mechanism';
@@ -210,7 +211,8 @@ export default function InvoicePreview({ invoice, supplier, customer }) {
       <div className="relative space-y-6">
         <header className="flex flex-col gap-4 border-b-2 border-primary pb-6 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-3">
-            <h2 className="text-display">Tax Invoice</h2>
+            <BusinessLogo logoId={supplier?.logoId} size={supplier?.logoSize} />
+            <h2 className={supplier?.logoId ? 'text-headline' : 'text-display'}>Tax Invoice</h2>
             <Party title="From" party={supplier} />
           </div>
           <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-6 gap-y-1.5 rounded-md border p-4 text-body-sm">

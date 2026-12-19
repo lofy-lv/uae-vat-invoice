@@ -2,10 +2,12 @@ import {
   BUSINESS_DETAILS_FIELDS,
   businessDetailsSchema,
   businessProfileSchema,
+  DEFAULT_LOGO_SIZE,
   getMissingProfileFields,
   INVOICE_SETTINGS_FIELDS,
   invoiceSettingsSchema,
   isProfileComplete,
+  logoSizeOf,
 } from './business.js';
 
 const fieldsWithErrors = (result) => result.error.issues.map((i) => i.path.join('.')).sort();
@@ -149,7 +151,12 @@ describe('section schemas', () => {
       'bankName',
       'iban',
     ]);
-    expect(INVOICE_SETTINGS_FIELDS).toEqual(['invoicePrefix', 'defaultNotes', 'paymentTerms']);
+    expect(INVOICE_SETTINGS_FIELDS).toEqual([
+      'invoicePrefix',
+      'defaultNotes',
+      'paymentTerms',
+      'logoSize',
+    ]);
   });
 
   it('validate only their own fields', () => {
@@ -159,5 +166,26 @@ describe('section schemas', () => {
       invoicePrefix: 'ACME',
     });
     expect(invoiceSettingsSchema.safeParse({ legalName: 'Acme' }).success).toBe(false);
+  });
+});
+
+describe('logo size', () => {
+  it.each(['small', 'medium', 'large'])('accepts %s', (logoSize) => {
+    expect(invoiceSettingsSchema.parse({ logoSize })).toEqual({ invoicePrefix: 'INV', logoSize });
+  });
+
+  it('is left out when blank, so the default applies when drawing', () => {
+    expect(invoiceSettingsSchema.parse({ logoSize: '' })).toEqual({ invoicePrefix: 'INV' });
+  });
+
+  it('rejects any other value', () => {
+    const result = invoiceSettingsSchema.safeParse({ logoSize: 'huge' });
+    expect(result.error.issues[0].message).toBe('Choose a small, medium or large logo');
+  });
+
+  it('falls back to the default for missing or unknown values', () => {
+    expect(logoSizeOf('large')).toBe('large');
+    expect(logoSizeOf(undefined)).toBe(DEFAULT_LOGO_SIZE);
+    expect(logoSizeOf('huge')).toBe('medium');
   });
 });

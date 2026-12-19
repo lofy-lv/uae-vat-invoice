@@ -2,6 +2,7 @@ import { NavLink } from 'react-router';
 import { LogOut } from 'lucide-react';
 import { useAuth, useLogout } from '../../hooks/useAuth.js';
 import { businessDisplayName, useBusinessProfile } from '../../hooks/useBusinessProfile.js';
+import BusinessMark from './BusinessMark.jsx';
 import Logo, { APP_NAME } from './Logo.jsx';
 import { navLinks } from './navLinks.js';
 
@@ -39,16 +40,19 @@ export default function Sidebar() {
         </ul>
       </nav>
       <div className="mt-auto border-t border-sidebar-border pt-6">
-        <div className="mb-4 px-1">
-          <p className="text-xs text-sidebar-muted">Business profile</p>
-          <p className="truncate text-label-lg text-white">
-            {businessDisplayName(business?.profile)}
-          </p>
-          {user && (
-            <p title={user.email} className="truncate text-xs text-sidebar-muted">
-              {user.email}
+        <div className="mb-4 flex items-center gap-3 px-1">
+          <BusinessMark profile={business?.profile} logo={business?.logo} />
+          <div className="min-w-0">
+            <p className="text-xs text-sidebar-muted">Business profile</p>
+            <p className="truncate text-label-lg text-white">
+              {businessDisplayName(business?.profile)}
             </p>
-          )}
+            {user && (
+              <p title={user.email} className="truncate text-xs text-sidebar-muted">
+                {user.email}
+              </p>
+            )}
+          </div>
         </div>
         <button
           type="button"

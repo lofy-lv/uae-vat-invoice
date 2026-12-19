@@ -12,6 +12,7 @@ import { applyServerErrors } from '../../lib/formErrors.js';
 import Button from '../../components/ui/Button.jsx';
 import FormField from '../../components/ui/FormField.jsx';
 import Input from '../../components/ui/Input.jsx';
+import Select from '../../components/ui/Select.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
 import { FormActions } from './SettingsSection.jsx';
 import { pick, toInvoiceSettingsValues } from './profileValues.js';
@@ -69,6 +70,19 @@ export default function InvoiceSettingsForm({ profile }) {
           error={errors.paymentTerms?.message}
         >
           {(p) => <Input {...p} {...register('paymentTerms')} />}
+        </FormField>
+        <FormField
+          label="Logo size"
+          hint="How big your logo prints at the top of invoices."
+          error={errors.logoSize?.message}
+        >
+          {(p) => (
+            <Select {...p} {...register('logoSize')}>
+              <option value="small">Small</option>
+              <option value="medium">Medium</option>
+              <option value="large">Large</option>
+            </Select>
+          )}
         </FormField>
         <div className="sm:col-span-2">
           <FormField

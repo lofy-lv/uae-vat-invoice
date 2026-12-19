@@ -31,6 +31,7 @@ describe('GET /api/business', () => {
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual({
       profile: { address: { country: 'AE' }, invoicePrefix: 'INV' },
+      logo: null,
       isComplete: false,
       missingFields: ['legalName', 'address.line1', 'address.city', 'address.emirate', 'trn'],
     });

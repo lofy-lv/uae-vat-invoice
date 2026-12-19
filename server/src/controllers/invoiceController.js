@@ -9,6 +9,7 @@ import {
   saveDraft,
   voidInvoice,
 } from '../services/invoiceService.js';
+import { findLogo } from '../services/logoService.js';
 import { createInvoicePdf, pdfFileName } from '../services/pdfService.js';
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -84,6 +85,10 @@ export const duplicate = async (req, res) => {
 export const downloadPdf = async (req, res) => {
   const invoice = await findInvoiceOr404(req.params.id);
   const parties = await getPrintParties(invoice);
+  const { logoId } = parties.supplier;
+  const logo = logoId ? await findLogo(logoId) : null;
+  // Logos are never deleted, so this should not happen; print without it rather than fail.
+  if (logoId && !logo) req.log.warn({ logoId, invoiceId: invoice._id }, 'Invoice logo not found');
 
   res.set({
     'Content-Type': 'application/pdf',
@@ -91,5 +96,8 @@ export const downloadPdf = async (req, res) => {
     // Invoices hold customer data; do not let browsers or proxies keep a copy.
     'Cache-Control': 'no-store',
   });
-  createInvoicePdf(invoice, parties).pipe(res);
+  createInvoicePdf(invoice, parties, {
+    logo: logo?.data ?? null,
+    onLogoError: (err) => req.log.warn({ err, logoId }, 'Invoice logo could not be drawn'),
+  }).pipe(res);
 };

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { LOGO_SIZES } from '@uae-vat-invoice/shared';
 import { buildAddressSchema, email, IBAN_REGEX, phone, trimmedString, trn } from './fields.js';
 
 export const SINGLETON_KEY = 'default';
@@ -32,6 +33,9 @@ const businessProfileSchema = new mongoose.Schema(
     }),
     defaultNotes: trimmedString(),
     paymentTerms: trimmedString(),
+    logoSize: { type: String, enum: LOGO_SIZES },
+    // Set only by the logo routes, never by the profile form (see businessController).
+    logoId: { type: String, match: /^[a-f\d]{64}$/ },
   },
   { toJSON: { versionKey: false } },
 );

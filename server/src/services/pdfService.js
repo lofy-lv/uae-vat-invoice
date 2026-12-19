@@ -1,5 +1,5 @@
 import PDFDocument from 'pdfkit';
-import { formatAED, formatAmount, RATE_LABELS } from '@uae-vat-invoice/shared';
+import { formatAED, formatAmount, logoSizeOf, RATE_LABELS } from '@uae-vat-invoice/shared';
 
 const PAGE = { width: 595.28, height: 841.89 }; // A4 in points
 const MARGIN = 50;
@@ -17,6 +17,14 @@ const COLOR = {
   rule: '#d9dde8',
   accent: '#4f46e5',
   danger: '#b91c1c',
+};
+
+// The box a logo is fitted into, in points. The header layout depends only on the box, so a
+// logo of any shape fits without moving anything else.
+export const LOGO_BOXES = {
+  small: { width: 90, height: 36 },
+  medium: { width: 120, height: 48 },
+  large: { width: 160, height: 64 },
 };
 
 export const REVERSE_CHARGE_STATEMENT = 'VAT payable under the reverse charge mechanism';
@@ -91,9 +99,65 @@ function ensureSpace(doc, y, height, onNewPage) {
   return onNewPage ? onNewPage() : MARGIN;
 }
 
-function drawHeader(doc, invoice, supplier) {
-  write(doc, 'Tax Invoice', MARGIN, MARGIN, { font: BOLD, size: 26 });
-  const supplierBottom = drawParty(doc, 'From', supplier, MARGIN, MARGIN + 40, 260);
+/**
+ * Whether PDFKit can embed the image. Opening reads only the header; the pixels are decoded
+ * when the document is written, so this writes a throwaway one-page document to find out.
+ */
+export function canEmbedImage(buffer) {
+  try {
+    const doc = new PDFDocument({ size: [10, 10], margin: 0 });
+    doc.on('data', () => {});
+    doc.image(buffer, 0, 0, { width: 10 });
+    doc.end();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Opens the logo for drawing, or returns null so the header is drawn without one. A logo that
+ * cannot be drawn must never stop an invoice from printing.
+ */
+function openLogo(doc, logo, onLogoError) {
+  if (!logo) return null;
+  try {
+    if (!canEmbedImage(logo)) throw new Error('PDFKit cannot embed this image');
+    return doc.openImage(logo);
+  } catch (err) {
+    onLogoError?.(err);
+    return null;
+  }
+}
+
+/** Draws the logo at the top left, scaled to fit its box but never enlarged; returns the box. */
+function drawLogo(doc, image, size) {
+  const box = LOGO_BOXES[logoSizeOf(size)];
+  const scale = Math.min(box.width / image.width, box.height / image.height, 1);
+  const height = image.height * scale;
+  doc.image(image, MARGIN, MARGIN + (box.height - height) / 2, {
+    width: image.width * scale,
+    height,
+  });
+  return box;
+}
+
+function drawHeader(doc, invoice, supplier, logoImage) {
+  let titleY = MARGIN;
+  let titleSize = 26;
+  if (logoImage) {
+    titleY += drawLogo(doc, logoImage, supplier.logoSize).height + 10;
+    titleSize = 22;
+  }
+  write(doc, 'Tax Invoice', MARGIN, titleY, { font: BOLD, size: titleSize });
+  const supplierBottom = drawParty(
+    doc,
+    'From',
+    supplier,
+    MARGIN,
+    titleY + (logoImage ? 32 : 40),
+    260,
+  );
 
   const meta = [
     ['Invoice number', invoice.invoiceNumber ?? 'Not issued (draft)'],
@@ -375,12 +439,13 @@ function decoratePages(doc, invoice) {
 /**
  * Builds the tax invoice PDF and returns the PDFKit document, a readable stream that has
  * already been ended: pipe it to the response. `compress: false` keeps the text readable,
- * which the tests use to check the Article 59 fields.
+ * which the tests use to check the Article 59 fields. `logo` is the supplier's logo image as
+ * a Buffer; `onLogoError` hears about a logo that could not be drawn.
  */
 export function createInvoicePdf(
   invoice,
   { supplier = {}, customer = {} },
-  { compress = true } = {},
+  { compress = true, logo = null, onLogoError } = {},
 ) {
   const doc = new PDFDocument({
     size: 'A4',
@@ -393,7 +458,7 @@ export function createInvoicePdf(
     },
   });
 
-  let y = drawHeader(doc, invoice, supplier);
+  let y = drawHeader(doc, invoice, supplier, openLogo(doc, logo, onLogoError));
   y = drawParty(doc, 'Bill to', customer, MARGIN, y, CONTENT_WIDTH) + 18;
 
   if (invoice.status === 'void') y = drawVoidNotice(doc, invoice, y);

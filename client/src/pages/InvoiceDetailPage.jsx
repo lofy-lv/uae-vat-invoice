@@ -47,7 +47,10 @@ export default function InvoiceDetailPage() {
     );
   }
 
-  const supplier = isDraft ? business.data?.profile : data.supplier;
+  // A draft prints the current logo; an issued invoice keeps the one frozen in its snapshot.
+  const supplier = isDraft
+    ? business.data && { ...business.data.profile, logoId: business.data.logo?.id }
+    : data.supplier;
   const customer = isDraft ? draftCustomer.data : data.customer;
 
   return (

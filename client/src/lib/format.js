@@ -48,3 +48,12 @@ export const formatMonth = (month) => monthFormatter.format(new Date(`${month}-0
 
 /** 0.734 -> "73%". */
 export const formatPercent = (share) => `${Math.round(share * 100)}%`;
+
+/**
+ * The first letter or digit of the business name, for the logo placeholder; null when the
+ * profile has no name yet.
+ */
+export const businessInitial = (profile) => {
+  const name = profile?.tradeName || profile?.legalName || '';
+  return name.match(/[\p{L}\p{N}]/u)?.[0].toUpperCase() ?? null;
+};

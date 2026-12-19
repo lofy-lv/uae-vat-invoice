@@ -114,6 +114,8 @@ const supplierSnapshot = (profile) => ({
   phone: profile.phone,
   bankName: profile.bankName,
   iban: profile.iban,
+  logoId: profile.logoId,
+  logoSize: profile.logoSize,
 });
 
 const customerSnapshot = (customer) => ({
